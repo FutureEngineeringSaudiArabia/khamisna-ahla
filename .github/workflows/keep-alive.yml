@@ -1,0 +1,14 @@
+name: keep-alive
+# يزور قاعدة البيانات كل ٣ أيام حتى لا يتوقف مشروع Supabase المجاني (قراءة فقط)
+on:
+  schedule:
+    - cron: "0 6 */3 * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase
+        run: |
+          curl -fsS "https://vxuqglzgmctxoqhgspxr.supabase.co/rest/v1/public_state?id=eq.1&select=id" \
+            -H "apikey: sb_publishable_MypBsvKHZ8DCxJs85RaF7w_7ECOEUfH"
