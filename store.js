@@ -110,6 +110,20 @@
       if(shared){ await sb("rpc/admin_set_access",{method:"POST",body:{p_pin:adminPin,p_group:g,p_code:await normDigits(code)}}); return "server"; }
       return await sha(code);
     },
+    async uploadReport(id, name, b64){
+      if(!adminPin) throw new Error("غير مصرّح");
+      if(shared){ try{ await sb("rpc/admin_upload_report",{method:"POST",body:{p_pin:adminPin,p_event:id,p_name:name,p_data:b64}}); }catch(e){ throw new Error("رفع التقارير يحتاج تفعيلًا في قاعدة البيانات"); } return; }
+      KV.set("kh2_report_"+id, JSON.stringify({name,data:b64}));
+    },
+    async deleteReport(id){
+      if(!adminPin) throw new Error("غير مصرّح");
+      if(shared){ await sb("rpc/admin_delete_report",{method:"POST",body:{p_pin:adminPin,p_event:id}}); return; }
+      KV.del("kh2_report_"+id);
+    },
+    async getReport(id){
+      if(shared){ const r=await sb("reports?event_id=eq."+encodeURIComponent(id)+"&select=name,data"); return r&&r[0]?r[0]:null; }
+      try{ return JSON.parse(KV.get("kh2_report_"+id)); }catch(e){ return null; }
+    },
     async addImported(rows){
       if(!adminPin) throw new Error("غير مصرّح");
       if(shared){ await sb("rpc/admin_import",{method:"POST",body:{p_pin:adminPin,p_rows:rows}}); return; }

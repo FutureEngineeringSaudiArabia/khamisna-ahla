@@ -103,3 +103,32 @@ insert into secrets(k,h) values
   ('access_t', crypt('1447', gen_salt('bf'))),
   ('access_p', crypt('1415', gen_salt('bf')))
 on conflict (k) do nothing;
+-- تقارير الفعاليات (PDF) — يقرؤها الجميع، ويرفعها الفريق بالرقم السري
+create table if not exists reports (
+  event_id text primary key,
+  name text not null,
+  data text not null check (length(data) < 12000000),
+  updated_at timestamptz default now()
+);
+alter table reports enable row level security;
+grant select on reports to anon;
+drop policy if exists "read reports" on reports;
+create policy "read reports" on reports for select to anon using (true);
+
+create or replace function admin_upload_report(p_pin text, p_event text, p_name text, p_data text) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not _ok(p_pin) then raise exception 'unauthorized'; end if;
+  insert into reports(event_id,name,data,updated_at) values (p_event,p_name,p_data,now())
+  on conflict (event_id) do update set name=excluded.name, data=excluded.data, updated_at=now();
+end $$;
+
+create or replace function admin_delete_report(p_pin text, p_event text) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  if not _ok(p_pin) then raise exception 'unauthorized'; end if;
+  delete from reports where event_id = p_event;
+end $$;
+
+grant execute on function admin_upload_report(text,text,text,text), admin_delete_report(text,text) to anon;
+select 'reports ready' as status;
