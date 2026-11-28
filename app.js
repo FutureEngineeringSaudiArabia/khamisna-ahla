@@ -597,7 +597,7 @@ function galCard(e, full){
     ${stats.length?`<div class="gstats">${stats.map(([v,l])=>`<div><b>${typeof v==="number"||/^\d+$/.test(v)?AR(v):AR(v)}</b><small>${l}</small></div>`).join("")}</div>`:""}
     <div class="acts">
       ${L.padlet?linkBtn(L.padlet,"📸 صور وشواهد الفعالية","btn hot"):`<span class="pending">📸 الشواهد قيد الإضافة</span>`}
-      ${r.report?linkBtn(r.report,"📄 تقرير الفعالية"):`<span class="pending">📄 التقرير قيد الإعداد</span>`}
+      <a class="btn ghost" href="#/report" data-act="pick-ev-go" data-id="${e.id}">📄 تقرير الفعالية</a>
     </div>
     ${full?"":`<a class="gopin" href="#/opinion" data-act="pick-ev-go" data-id="${e.id}">💬 شاركونا رأيكم في هذا الخميس ←</a>`}
   </article>`;
@@ -731,6 +731,15 @@ function evForm(e,i){
     <label>المطلوب من الطالبات<textarea name="t_students" rows="2">${esc(e.tasks.students)}</textarea>${hint("يظهر للطالبة في «خميس هذا الأسبوع».")}</label>
     <label>المطلوب من المعلمات<textarea name="t_teachers" rows="2">${esc(e.tasks.teachers)}</textarea>${hint("يظهر للمعلمة في «دليل التنفيذ».")}</label>
     <label>المطلوب من أولياء الأمور<textarea name="t_parents" rows="2">${esc(e.tasks.parents)}</textarea>${hint("يظهر في «كيف تدعمون ابنتكم؟».")}</label>
+    <details class="mi"><summary><b>📄 بيانات تقرير الفعالية</b> ${hint("اختياري — ما يُترك فارغًا يكتبه الموقع تلقائيًا في التقرير")}</summary>
+      <div class="row2">
+        <label>المجال<input name="r_domain" value="${esc((e.rep||{}).domain||"")}" placeholder="${esc(defDomain(e))}"></label>
+        <label>مكان التنفيذ<input name="r_place" value="${esc((e.rep||{}).place||"")}" placeholder="مدرسة متوسطة وثانوية التحلية"></label>
+      </div>
+      <label>فريق المبادرة المنفّذ<input name="r_team" value="${esc((e.rep||{}).team||"")}" placeholder="${esc(CONFIG.team)}"></label>
+      <label>وصف الفعالية وآلية التنفيذ (سطر لكل نقطة)<textarea name="r_steps" rows="3" placeholder="مثال: افتتاح الفعالية بكلمة مديرة المدرسة">${esc((e.rep||{}).steps||"")}</textarea></label>
+      <label>أهداف إضافية (سطر لكل هدف)<textarea name="r_goals" rows="2">${esc((e.rep||{}).goals||"")}</textarea></label>
+    </details>
     <label>رابط لوحة Padlet للفعالية<input name="padlet" type="url" dir="ltr" value="${esc(L.padlet||"")}" placeholder="https://padlet.com/...">${hint("انسخيه من زر «مشاركة» في Padlet. تجد فيه الطالبات إعلان الفعالية، ثم صورها بعد التنفيذ.")}</label>
     ${QUESTIONS[e.id]?`<p class="small">✅ الاختبار القبلي والبعدي جاهزان لهذه الفعالية.</p>`:`<p class="small warn">⚠️ لا توجد أسئلة قبلي/بعدي لهذه الفعالية بعد — اطلبيها من Claude لتُضاف.</p>`}
     <button class="btn">حفظ</button>
@@ -748,7 +757,8 @@ function tAfter(){
     "اكتبي عدد الحاضرات من كشف الحضور، وعدد الأدوار القيادية بعد التحقق. عدد المشاركات يقترحه الموقع، وعدّليه إن اختلف عن الواقع.",
     "اكتبي ملخصًا قصيرًا لما حدث، وإجراءً واحدًا لتحسين الخميس القادم.",
     "غيّري حالة الفعالية إلى «منفّذة» (من تبويب «قبل الخميس»).",
-    "اضغطي «احسبي وانشري النتائج» في الأسفل؛ يحسب الموقع الاختبارات والرضا والملاحظات وحده."])
+    "اضغطي «احسبي وانشري النتائج» في الأسفل؛ يحسب الموقع الاختبارات والرضا والملاحظات وحده.",
+    "تقرير الفعالية يُنشأ تلقائيًا من هذه البيانات في «معرض الخميسات»، ويمكن تحميله PDF."])
   + S.events.filter(e=>e.status!=="مسودة").map(e=>{const r=S.records[e.id]||{}; const ac=autoCounts(e.id);
     const pv = r.participants!==undefined && r.participants!=="" ? r.participants : (ac&&ac.part?ac.part:"");
     const lv = r.leaders||"";
@@ -762,7 +772,6 @@ function tAfter(){
     </div>
     <label>مصدر الأرقام<input name="source" value="${esc(r.source||"")}" placeholder="كشف الحضور + سجل الفريق">${hint("من أين أخذتِ الأرقام؟ يظهر بجانبها في النتائج.")}</label>
     <label>ماذا حدث؟ (ملخص قصير)<textarea name="summary" rows="3">${esc(e.summary||"")}</textarea>${hint("ثلاثة أسطر: ماذا نُفّذ، وما الذي لفت انتباهكن. يظهر للجميع.")}</label>
-    <label>رابط تقرير الفعالية (PDF)<input name="report" type="url" dir="ltr" value="${esc(r.report||"")}" placeholder="https://...">${hint("ارفعي التقرير إلى OneDrive أو Google Drive ← مشاركة ← «أي شخص لديه الرابط يمكنه العرض» ← انسخي الرابط. يظهر في «معرض الخميسات» للجميع: تأكدي أنه بلا أسماء طالبات ولا صور وجوه، ويُفضّل دون الختم والتوقيع.")}</label>
     <label>إجراء التحسين للخميس القادم<textarea name="improvement" rows="2">${esc(r.improvement||"")}</textarea>${hint("إجراء واحد واضح، مثل: زيادة وقت الأركان ١٠ دقائق.")}</label>
     <button class="btn">حفظ</button></form>`}).join("")
   + `<div class="box hl"><h4>📊 تقرير Excel الشامل</h4>${hint("ملف Excel فيه ست أوراق: نتائج الخميسات، والمؤشرات الخمسة عشر، والإجابات الكتابية، وبطاقات المعلمات، ونقاط الفصول، وكل الردود. احفظيه في OneDrive أو Teams، وافتحيه مع Copilot للتحليل.")}<button class="btn hot" data-act="exp-xlsx">⬇️ تنزيل تقرير Excel</button></div>`
@@ -877,6 +886,57 @@ async function exportXlsx(){
   XLSX.writeFile(wb, "تقرير خميسنا أحلى "+new Date().toISOString().slice(0,10)+".xlsx");
   toast("نُزّل تقرير Excel ✦");
 }
+
+/* ================= تقرير الفعالية التلقائي ================= */
+function defDomain(e){ return ({culture:"ثقافي ووطني",challenge:"تعليمي وتربوي",skills:"مهاري",talents:"ثقافي وفني",health:"صحي ورياضي",sport:"رياضي",giving:"تطوعي ومجتمعي",research:"علمي وابتكاري",surprise:"ترفيهي وتربوي",ours:"قيادي وإبداعي"})[e.track]||"تربوي"; }
+function vReport(){
+  const e=evById(currentEventId()); if(!e){ location.hash="#/evidence"; return ""; }
+  const t=track(e.track), r=S.records[e.id]||{}, a=publishedFor(e.id), L=S.links[e.id]||{}, P=e.rep||{}, Q=QUESTIONS[e.id];
+  const lines=x=>(x||"").split(/\n+/).map(y=>y.trim()).filter(Boolean);
+  const n1=v=>AR(Math.round(v*10)/10);
+  const goals=[e.goal].concat(lines(P.goals)).filter(Boolean);
+  const steps=lines(P.steps).length?lines(P.steps):[
+    "الإعلان المسبق عن الفعالية والتعريف بأهدافها وآلية المشاركة فيها عبر موقع المبادرة.",
+    "إجابة الطالبات عن الاختبار القبلي في موقع المبادرة قبل الفعالية.",
+    e.tasks&&e.tasks.students ? "مشاركة الطالبات: "+e.tasks.students : null,
+    "تنفيذ الفعالية بإشراف المعلمات ورصد المشاركة والمهارات ببطاقة ملاحظة لكل فصل.",
+    "إجابة الطالبات بعد الفعالية عن الاختبار البعدي وسؤالي «ماذا تعلّمتِ؟» وقياس الرضا، ومشاركة أولياء الأمور والمجتمع بآرائهم.",
+    "توثيق الشواهد في لوحة Padlet ونشر النتائج المجمّعة في «بصمة الأثر»."].filter(Boolean);
+  // المخرجات من البيانات
+  const out=[];
+  if(r.attendance) out.push(`حضور ${AR(r.attendance)} طالبة.`);
+  if(r.participants) out.push(`مشاركة ${AR(r.participants)} طالبة بأدوار فعلية في الفعالية.`);
+  if(r.leaders) out.push(`تولّي ${AR(r.leaders)} طالبة أدوارًا قيادية في التخطيط أو التنظيم أو التقديم.`);
+  if(r.talents) out.push(`ظهور ${AR(r.talents)} موهبة${e.talents&&e.talents.length?" في "+e.talents.join("، "):""}.`);
+  if(a&&a.nMatched&&a.preMean!=null) out.push(`ارتفاع متوسط الاختبار من ${n1(a.preMean)}٪ قبليًا إلى ${n1(a.postMean)}٪ بعديًا لدى ${AR(a.nMatched)} طالبة${a.g!=null?`، بمكسب تعلّم معياري ${AR(a.g.toFixed(2))}`:""}.`);
+  if(a&&a.expressed!=null) out.push(`بلغ مستوى التعلّم التأمّلي (الإجابات العميقة والمحددة) ${n1(a.expressed)}٪.`);
+  if(a&&a.skills!=null) out.push(`ظهرت مؤشرات المهارات بوضوح بنسبة ${n1(a.skills)}٪ وفق بطاقات ملاحظة المعلمات.`);
+  if(a&&a.values!=null) out.push(`ظهرت مؤشرات القيم بوضوح بنسبة ${n1(a.values)}٪.`);
+  if(a&&a.parentPos!=null) out.push(`لاحظ ${n1(a.parentPos)}٪ من أولياء الأمور أثرًا إيجابيًا على بناتهم في المنزل.`);
+  if(L.padlet) out.push("توثيق شواهد الفعالية في لوحة Padlet خاصة بها.");
+  const sat=[["الطالبات",a&&a.satS],["المعلمات",a&&a.satT],["أولياء الأمور",a&&a.satP],["المجتمع",a&&a.satC]].filter(([k,x])=>x&&x.n);
+  const recs=[r.improvement].concat(a&&a.improve?[]:[]).filter(Boolean);
+  const rows=[["اسم الفعالية",e.title],["اليوم والتاريخ",e.date],["المجال",P.domain||defDomain(e)],["الفئة المستهدفة","طالبات "+(e.stage==="المتوسطة والثانوية"?"المرحلتين المتوسطة والثانوية":"المرحلة "+e.stage)+" في "+CONFIG.school],["مكان التنفيذ",P.place||"مدرسة متوسطة وثانوية التحلية"],["فريق المبادرة",P.team||CONFIG.team]];
+  const intro=`أقيمت فعالية «${e.title}» ضمن مبادرة «خميسنا أحلى» الممتدة طوال ${CONFIG.term}، والتي يُخصَّص فيها كل خميس لفعالية تجمع التعلّم والمتعة والمشاركة، وتمنح الطالبات دورًا في التخطيط والتنظيم والتقديم.`;
+  return `<section class="wrap page rep-wrap">${back("#/evidence","معرض الخميسات")}
+  <div class="acts noprint"><button class="btn hot" data-act="print-page">⬇️ تحميل التقرير PDF</button></div>
+  <article class="rep">
+    <div class="rhead"><div>${CONFIG.header.map(x=>`<div>${x}</div>`).join("")}</div><div class="seal"><span>خميسنا</span><b>أحلى</b></div></div>
+    <h1>تقرير فعالية ${esc(e.title)}</h1><p class="rsub">ضمن مبادرة «خميسنا أحلى»</p>
+    <table class="rtab">${rows.map(([k,v])=>`<tr><th>${k}</th><td>${esc(v)}</td></tr>`).join("")}</table>
+    <h2>التعريف بالفعالية</h2><p>${esc(intro)}${e.summary?" "+esc(e.summary):""}</p>
+    <h2>الأهداف</h2><ul>${goals.map(g=>`<li>${esc(g)}</li>`).join("")}</ul>
+    <h2>وصف الفعالية وآلية التنفيذ</h2><ul>${steps.map(g=>`<li>${esc(g)}</li>`).join("")}</ul>
+    <h2>الارتباط الوطني</h2><p>تنسجم الفعالية مع توجهات رؤية المملكة العربية السعودية ٢٠٣٠ وبرنامج تنمية القدرات البشرية، من خلال تعزيز جودة التعليم، وتنمية مهارات الطالبات وقيمهن، وتوظيف التقنية في قياس الأثر وتطوير البيئة التعليمية.</p>
+    <h2>قياس الأثر والمخرجات</h2>${out.length?`<ul>${out.map(g=>`<li>${g}</li>`).join("")}</ul>`:`<p class="pending">⏳ تُضاف المخرجات تلقائيًا بعد أن يكتب الفريق نتائج التنفيذ وينشر النتائج.</p>`}
+    ${sat.length?`<h3>قياس الرضا</h3><table class="rtab sat"><tr>${sat.map(([k])=>`<th>${k}</th>`).join("")}</tr><tr>${sat.map(([k,x])=>`<td><b>${n1(x.pos)}٪</b><small>${AR(x.n)} رد</small></td>`).join("")}</tr></table>`:""}
+    <h2>التوصيات</h2><ul>${(recs.length?recs:["الاستمرار في تنفيذ الفعالية وتطويرها في الخميسات القادمة بناءً على نتائج القياس."]).map(g=>`<li>${esc(g)}</li>`).join("")}<li>توظيف نتائج الاختبار القبلي والبعدي وآراء المستفيدين في تحسين الخميس القادم.</li></ul>
+    <h2>الخاتمة</h2><p>جمعت فعالية «${esc(e.title)}» بين التعلّم والمشاركة، وأتاحت للطالبات فرصة توظيف معارفهن ومهاراتهن وإبراز مواهبهن، وأسهمت في توثيق الأثر بأدوات قياس رقمية.</p>
+    <h2>الشواهد</h2><p>${L.padlet?`شواهد الفعالية وصورها في لوحة Padlet: <a href="${esc(L.padlet)}" target="_blank" rel="noopener">${esc(L.padlet)}</a>`:"تُضاف الشواهد في لوحة Padlet الخاصة بالفعالية."}</p>
+    <div class="rsign"><div>مديرة المدرسة<br><b>${esc(CONFIG.principal)}</b></div></div>
+    <p class="rnote">التقرير مُولَّد تلقائيًا من موقع المبادرة، والنتائج مجمّعة دون أي بيانات شخصية للطالبات.</p>
+  </article></section>`;
+}
 /* ================= دليل الاستخدام ================= */
 const HELP = [
   ["من أين أبدأ؟","اضغطي مربع «الطالبات»، سجّلي بياناتك مرة واحدة، ثم ادخلي الخميس واتبعي خطواته بالترتيب من الأعلى للأسفل."],
@@ -919,7 +979,7 @@ const ROUTES = {
   "":vHome, "about":vAbout, "s":vStudents, "s/ev":vSEvent, "s/week":vSEvent, "s/join":vSEvent, "s/pre":vSEvent, "s/post":vSEvent, "s/after":vSEvent,
   "t":vTeachers, "t/guide":vTGuide, "t/card":vTCard, "t/results":vTResults,
   "p":vParents, "p/about":vPAbout, "p/support":vPSupport, "p/form":vPForm,
-  "board":vBoard, "impact":vImpact, "evidence":vEvidence, "opinion":vOpinion, "team":vTeam
+  "board":vBoard, "impact":vImpact, "evidence":vEvidence, "opinion":vOpinion, "report":vReport, "team":vTeam
 };
 function path(){ return (location.hash.replace(/^#\/?/,"").split("?")[0]).replace(/\/$/,""); }
 async function render(){
@@ -955,6 +1015,7 @@ document.addEventListener("click", async ev=>{
   if(act==="pick-ev"){ setEvent(el.dataset.id); render(); }
   else if(act==="pick-ev-go"){ setEvent(el.dataset.id); }
   else if(act==="code-change"){ KV.del("kh2_code"); if(path()!=="s") location.hash="#/s"; else render(); }
+  else if(act==="print-page"){ window.print(); }
   else if(act==="menu"){ document.body.classList.toggle("menu-open"); }
   else if(act==="dark"){ document.body.classList.toggle("dark"); try{KV.set("kh2_dark",document.body.classList.contains("dark")?"1":"")}catch(e){} }
   else if(act==="hc"){ document.body.classList.toggle("hc"); }
@@ -1020,7 +1081,7 @@ document.addEventListener("submit", async ev=>{
     else if(kind==="hilite"){ S.highlights={idea:(fd.get("idea")||"").trim(),talent:(fd.get("talent")||"").trim()}; await persist("حُفظت لوحة الطالبات"); }
     else if(kind==="access"){ S.access=S.access||{}; S.accessVer=S.accessVer||{}; let n=0; for(const g of ["t","p"]){ const v=(fd.get(g)||"").trim(); if(v){ if(v.length<4) throw new Error("الرمز ٤ أرقام على الأقل"); const r=await STORE.setAccess(g,v); S.access[g]= r==="server" ? "" : r; S.accessVer[g]=(S.accessVer[g]||0)+1; KV.set("kh2_unlock_"+g,accessVer(g)); n++; } } if(!n) throw new Error("اكتبي رمزًا جديدًا"); await persist("حُفظت الرموز"); }
     else if(kind==="pin"){ await STORE.changePin(fd.get("pin")); toast("تغيّر الرقم السري"); f.reset(); }
-    else if(kind==="ev"){ const e=S.events[+f.dataset.i]; ["title","track","status","date","iso","stage","goal"].forEach(k=>e[k]=fd.get(k)); S.links[e.id]=Object.assign(S.links[e.id]||{},{padlet:(fd.get("padlet")||"").trim()}); e.tasks={students:fd.get("t_students"),teachers:fd.get("t_teachers"),parents:fd.get("t_parents")}; await persist("حُفظت الفعالية"); }
+    else if(kind==="ev"){ const e=S.events[+f.dataset.i]; ["title","track","status","date","iso","stage","goal"].forEach(k=>e[k]=fd.get(k)); e.rep={domain:(fd.get("r_domain")||"").trim(),place:(fd.get("r_place")||"").trim(),team:(fd.get("r_team")||"").trim(),steps:(fd.get("r_steps")||"").trim(),goals:(fd.get("r_goals")||"").trim()}; S.links[e.id]=Object.assign(S.links[e.id]||{},{padlet:(fd.get("padlet")||"").trim()}); e.tasks={students:fd.get("t_students"),teachers:fd.get("t_teachers"),parents:fd.get("t_parents")}; await persist("حُفظت الفعالية"); }
     else if(kind==="rec"){ const o={}; for(const [k,v] of fd) o[k]=v.trim(); const ev=evById(f.dataset.id); if(ev) ev.summary=o.summary; delete o.summary; S.records[f.dataset.id]=o; await persist("حُفظت نتائج التنفيذ"); }
     else if(kind==="points"){ const P=POINTS.find(p=>p.k===fd.get("reason")); const pts=P.p*(+fd.get("count")||1); const c=fd.get("cls"); S.board[c]=(S.board[c]||0)+pts; S.boardLog.push({cls:c,pts,t:P.t,at:new Date().toISOString()}); await persist("رُصدت "+AR(pts)+" نقاط لـ "+c); }
     else if(kind==="badge-give"){ const c=fd.get("code").trim().replace(/\s/g,""), b=fd.get("badge"); S.badges[c]=S.badges[c]||[]; if(!S.badges[c].includes(b)) S.badges[c].push(b); await persist("مُنحت شارة "+b); }

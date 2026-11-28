@@ -9,6 +9,9 @@ window.CONFIG = {
   supabaseUrl: "https://vxuqglzgmctxoqhgspxr.supabase.co",
   supabaseAnonKey: "sb_publishable_MypBsvKHZ8DCxJs85RaF7w_7ECOEUfH",
   school: "متوسطة وثانوية التحلية بينبع",
+  header: ["المملكة العربية السعودية","وزارة التعليم","إدارة التعليم بالمدينة المنورة","مكتب تعليم ينبع"],
+  team: "هيفاء الحربي، ميمونة المحمادي، إنصاف الذبياني، نوري العيط، رحمة العجلان، هديل الصبحي، صفية المحمدي",
+  principal: "هيفاء العروي",
   term: "الفصل الدراسي الأول ١٤٤٨هـ",
   classes: {
     "المتوسطة": ["١م", "٢م", "٣م"],
