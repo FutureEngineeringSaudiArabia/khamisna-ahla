@@ -64,6 +64,8 @@
       try{ return mergeState(JSON.parse(KV.get(LS_STATE))); }catch(e){ return defaultState(); }
     },
     async submit(kind, eventId, payload){
+      // آراء المجتمع تُحفظ ضمن نوع مسموح في قاعدة البيانات مع وسم مميّز
+      if(kind==="community"){ kind="idea"; payload=Object.assign({src:"community"}, payload); }
       const row = {kind, event_id:eventId, payload, ts:new Date().toISOString()};
       if(shared){ await sb("responses",{method:"POST",body:row}); return "server"; }
       let a=[]; try{a=JSON.parse(KV.get(LS_RESP))||[]}catch(e){}
@@ -94,8 +96,10 @@
     },
     async responses(){
       if(!adminPin) throw new Error("غير مصرّح");
-      if(shared){ return await sb("rpc/admin_responses",{method:"POST",body:{p_pin:adminPin}}) || []; }
-      try{ return JSON.parse(KV.get(LS_RESP))||[]; }catch(e){ return []; }
+      let a;
+      if(shared){ a = await sb("rpc/admin_responses",{method:"POST",body:{p_pin:adminPin}}) || []; }
+      else { try{ a = JSON.parse(KV.get(LS_RESP))||[]; }catch(e){ a = []; } }
+      return a.map(r => (r.kind==="idea" && r.payload && r.payload.src==="community") ? Object.assign({}, r, {kind:"community"}) : r);
     },
     async checkAccess(g, code, localHash){
       if(shared){ return (await sb("rpc/check_access",{method:"POST",body:{p_group:g,p_code:await normDigits(code)}}))===true; }

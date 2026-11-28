@@ -155,10 +155,11 @@ function vHome(){
       <a class="portal p3" href="#/p">${icon("home","pic")}<b>أولياء الأمور</b><small>تعرّفوا على الفعاليات، وكيف تدعمون مشاركة بناتكم، وشاركونا ما لاحظتموه بعدها.</small><span class="go">ادخلوا ${icon("arrow")}</span></a>
       <a class="portal p4" href="#/team">${icon("lock","pic")}<b>فريق المبادرة · لوحة التحكم</b><small>دخول برقم سري لإدارة الفعاليات ومراجعة نتائج التقويم والشواهد وتصديرها.</small><span class="go">دخول ${icon("arrow")}</span></a>
     </div>
+    <a class="commband" href="#/evidence">${icon("users","gi")}<span><b>معرض الخميسات · شاركونا رأيكم</b><small>للمجتمع وزوار المدرسة: شاهدوا ما حدث في كل خميس، وشاركونا رأيكم.</small></span><span class="go">ادخلوا ${icon("arrow")}</span></a>
     <div class="quick">
       <a class="qcard" href="#/board">${icon("trophy","gi")}<b>النقاط والشارات</b><small>ترتيب الفصول وشاراتك.</small><span class="lnk">افتحي ${icon("arrow")}</span></a>
       <a class="qcard" href="#/impact">${icon("chart","gi")}<b>بصمة الأثر</b><small>نتائج المؤشرات المجمّعة.</small><span class="lnk">افتحي ${icon("arrow")}</span></a>
-      <a class="qcard" href="#/evidence">${icon("camera","gi")}<b>معرض الشواهد</b><small>صور كل خميس.</small><span class="lnk">افتحي ${icon("arrow")}</span></a>
+      <a class="qcard" href="#/evidence">${icon("camera","gi")}<b>معرض الخميسات</b><small>الشواهد والتقارير ورأي المجتمع.</small><span class="lnk">افتحي ${icon("arrow")}</span></a>
       <a class="qcard" href="#/about">${icon("info","gi")}<b>عن المبادرة</b><small>الأدوات والقياس والخصوصية.</small><span class="lnk">افتحي ${icon("arrow")}</span></a>
     </div>
   </section>`;
@@ -465,7 +466,7 @@ function analyze(resp){
       written:written.length, classified:classified.length, expressed:pct(classified.filter(x=>x==="عميق"||x==="محدد").length, classified.length),
       teacherN:teach.length, skills:pct(skC,sk), values:pct(vaC,va), skillsClear:[...skillsClear],
       parentN:par.length, parentObsN:parObs.length, parentPos:pct(parPos.length,parObs.length),
-      satS:sat(posts), satT:sat(teach), satP:sat(par),
+      satS:sat(posts), satT:sat(teach), satP:sat(par), satC:sat(R.filter(r=>r.kind==="community")), commN:R.filter(r=>r.kind==="community").length,
       talentFields:[...talentFields], talentCount,
       roles:R.filter(r=>r.kind==="role").length, leadRoles:R.filter(r=>r.kind==="role"&&/قائدة|فريق|مقدّمة|منظّمة|مصممة/.test(r.payload.role)).length,
       ideas:R.filter(r=>r.kind==="idea").length,
@@ -486,7 +487,7 @@ function overall(A){
   const sv=new Set(); ids.forEach(i=>A[i].skillsClear.forEach(x=>sv.add(x))); m.skillvar = sv.size?{v:sv.size,n:ids.reduce((a,i)=>a+A[i].teacherN,0)}:null;
   const tf=new Set(); let tc=0; ids.forEach(i=>{A[i].talentFields.forEach(x=>tf.add(x)); tc+=A[i].talentCount;}); m.talents = (tc||tf.size)?{v:tc, fields:tf.size, n:ids.reduce((a,i)=>a+A[i].teacherN,0)}:null;
   const satAll = k => { let pos=0,n=0; ids.forEach(i=>{ const s=A[i][k]; if(s.n){ pos+=s.pos*s.n/100; n+=s.n; } }); return n?{v:pos/n*100,n}:null; };
-  m.satS=satAll("satS"); m.satT=satAll("satT"); m.satP=satAll("satP");
+  m.satS=satAll("satS"); m.satT=satAll("satT"); m.satP=satAll("satP"); m.satC=satAll("satC");
   return m;
 }
 function mergeSat(k){ const ev=(S.published&&S.published.events)||{}; const d=[0,0,0,0,0]; Object.values(ev).forEach(x=>x[k]&&x[k].dist.forEach((v,i)=>d[i]+=v)); const n=d.reduce((a,b)=>a+b,0); return {n,dist:d,pos:n?(d[3]+d[4])/n*100:null}; }
@@ -496,7 +497,7 @@ function cell(v, unit, pending="بانتظار البيانات"){
   return v==null ? `<span class="pending">⏳ ${pending}</span>` : `<b class="val">${v}${unit||""}</b>`;
 }
 function satPanel(a){
-  const rows=[["🎒 الطالبات",a&&a.satS],["👩‍🏫 المعلمات",a&&a.satT],["🏡 أولياء الأمور",a&&a.satP]];
+  const rows=[["🎒 الطالبات",a&&a.satS],["👩‍🏫 المعلمات",a&&a.satT],["🏡 أولياء الأمور",a&&a.satP],["🌍 المجتمع",a&&a.satC]];
   return `<div class="satbox"><h3>😍 قياس الرضا</h3>${rows.map(([k,x])=>`<div class="satrow"><b>${k}</b>${x&&x.n?`<div class="sfaces">${FACES.map((f,i)=>`<span title="${f.t}">${f.e}<small>${AR(x.dist[i])}</small></span>`).join("")}</div><b class="val">${AR(Math.round(x.pos))}٪</b>`:`<span class="pending">⏳ بانتظار البيانات</span>`}</div>`).join("")}<p class="small">النسبة = «راضية» + «راضية جدًا» · المستهدف ٨٠٪</p></div>`;
 }
 function eventResultsBlock(id){
@@ -557,7 +558,7 @@ function vImpact(){
   return `<section class="wrap page">${back("#/","الرئيسية")}
     ${banner("بصمة الأثر","نتائج المبادرة مجمّعة دون بيانات فردية.")}
     <div class="baseline">${(S.impact.belong&&S.impact.belong.baseline)?`✅ القياس القبلي للفصل متاح`:`⏳ بانتظار بيانات القياس القبلي`}</div>
-    ${satPanel(S.published?{satS:mergeSat("satS"),satT:mergeSat("satT"),satP:mergeSat("satP")}:null)}
+    ${satPanel(S.published?{satS:mergeSat("satS"),satT:mergeSat("satT"),satP:mergeSat("satP"),satC:mergeSat("satC")}:null)}
     ${domains.map(d=>`<h3 class="domh">${domIc[d]||"•"} ${d}</h3><div class="inds">${INDICATORS.filter(i=>i.dom===d).map(i=>{
       const man=M[i.id]||{}; const a=auto[i.id];
       let val=null, n=null, period=man.period||"الفصل الأول ١٤٤٨هـ";
@@ -580,9 +581,43 @@ function vImpact(){
 
 /* ================= الشواهد وعن المبادرة ================= */
 function vEvidence(){
-  return `<section class="wrap page">${back("#/","الرئيسية")}${banner("معرض الشواهد","صور كل خميس وأعماله.")}
-    
-    <div class="grid2">${S.events.filter(e=>e.status!=="مسودة").map(e=>{const t=track(e.track),L=S.links[e.id]||{};return `<div class="box hl" style="--c:${t.c}"><h3>${t.ic} ${esc(e.title)}</h3><p class="small">${esc(e.date)} · ${statusChip(e.status)}</p>${L.padlet?linkBtn(L.padlet,"شاهدي الصور","btn hot"):`<span class="pending">📷 تُضاف الصور بعد الفعالية</span>`}</div>`}).join("")}</div>
+  const evs=S.events.filter(e=>e.status==="منفّذة").sort((a,b)=>a.iso<b.iso?1:-1);
+  return `<section class="wrap page">${back("#/","الرئيسية")}${banner("معرض الخميسات","ماذا حدث في كل خميس؟ شاهدوا الشواهد والتقارير وشاركونا رأيكم.")}
+    ${evs.length?`<div class="galist">${evs.map(e=>galCard(e)).join("")}</div>`:`<div class="empty">⏳ تُعرض الفعاليات هنا بعد تنفيذها.</div>`}
+  </section>`;
+}
+function galCard(e, full){
+  const t=track(e.track), L=S.links[e.id]||{}, r=S.records[e.id]||{}, a=publishedFor(e.id);
+  const satAll = a ? (()=>{ let d=[0,0,0,0,0]; ["satS","satT","satP","satC"].forEach(k=>a[k]&&a[k].dist&&a[k].dist.forEach((v,i)=>d[i]+=v)); const n=d.reduce((x,y)=>x+y,0); return n?Math.round((d[3]+d[4])/n*100):null; })() : null;
+  const stats=[[r.participants,"مشاركة"],[r.leaders,"دور قيادي"],[r.talents,"موهبة"],[satAll!=null?satAll+"٪":null,"رضا"]].filter(x=>x[0]);
+  return `<article class="gcard" style="--c:${t.c}">
+    <div class="ghead"><span class="evic">${t.ic}</span><div><h2>${esc(e.title)}</h2><div class="meta">📅 ${esc(e.date)} · 🎓 ${esc(e.stage)}</div></div></div>
+    <p class="ggoal"><b>🎯 الهدف:</b> ${esc(e.goal)}</p>
+    ${e.summary?`<div class="gsum"><b>📝 ماذا حدث؟</b><p>${esc(e.summary)}</p></div>`:`<p class="pending">⏳ ملخص الفعالية قيد الإعداد</p>`}
+    ${stats.length?`<div class="gstats">${stats.map(([v,l])=>`<div><b>${typeof v==="number"||/^\d+$/.test(v)?AR(v):AR(v)}</b><small>${l}</small></div>`).join("")}</div>`:""}
+    <div class="acts">
+      ${L.padlet?linkBtn(L.padlet,"📸 صور وشواهد الفعالية","btn hot"):`<span class="pending">📸 الشواهد قيد الإضافة</span>`}
+      ${r.report?linkBtn(r.report,"📄 تقرير الفعالية"):`<span class="pending">📄 التقرير قيد الإعداد</span>`}
+    </div>
+    ${full?"":`<a class="gopin" href="#/opinion" data-act="pick-ev-go" data-id="${e.id}">💬 شاركونا رأيكم في هذا الخميس ←</a>`}
+  </article>`;
+}
+function vOpinion(){
+  const e=evById(currentEventId());
+  if(!e||e.status!=="منفّذة") { location.hash="#/evidence"; return ""; }
+  const done=KV.get("kh2_done_community_"+e.id);
+  const roles=["زائرة للفعالية","ضيفة أو مقدّمة","جهة شريكة","من المجتمع المحلي","غير ذلك"];
+  return `<section class="wrap page">${back("#/evidence","معرض الخميسات")}
+    ${galCard(e,true)}
+    ${done?`<div class="stepbox ok"><span class="sn">✓</span><div class="sb"><h3>شكرًا لكم 🌷</h3><p class="donemsg">وصل رأيكم في هذا الخميس، وسيساعدنا على تطوير الخميسات القادمة.</p></div></div>`:`
+    <form class="box" data-form="community"><h3>💬 شاركونا رأيكم في هذا الخميس</h3>
+      <b class="lbl">صفتكم</b>
+      <div class="chips">${roles.map(r=>`<label class="pill"><input type="radio" name="role" value="${r}" required><span>${r}</span></label>`).join("")}</div>
+      <div class="satbox"><h3>😍 قياس الرضا</h3><p class="qt">ما مدى رضاكم عن هذه الفعالية؟</p>${facesInput("sat").replace(/راضية/g,"راضٍ")}</div>
+      <label>رأيكم أو اقتراحكم<textarea name="note" rows="3" maxlength="500" required placeholder="ما الذي أعجبكم؟ وما الذي تقترحونه؟"></textarea></label>
+      <label>الاسم أو الجهة (اختياري)<input name="who" maxlength="80"></label>
+      <button class="btn hot big">إرسال الرأي</button>
+    </form>`}
   </section>`;
 }
 function vAbout(){
@@ -727,6 +762,7 @@ function tAfter(){
     </div>
     <label>مصدر الأرقام<input name="source" value="${esc(r.source||"")}" placeholder="كشف الحضور + سجل الفريق">${hint("من أين أخذتِ الأرقام؟ يظهر بجانبها في النتائج.")}</label>
     <label>ماذا حدث؟ (ملخص قصير)<textarea name="summary" rows="3">${esc(e.summary||"")}</textarea>${hint("ثلاثة أسطر: ماذا نُفّذ، وما الذي لفت انتباهكن. يظهر للجميع.")}</label>
+    <label>رابط تقرير الفعالية (PDF)<input name="report" type="url" dir="ltr" value="${esc(r.report||"")}" placeholder="https://...">${hint("ارفعي التقرير إلى OneDrive أو Google Drive ← مشاركة ← «أي شخص لديه الرابط يمكنه العرض» ← انسخي الرابط. يظهر في «معرض الخميسات» للجميع: تأكدي أنه بلا أسماء طالبات ولا صور وجوه، ويُفضّل دون الختم والتوقيع.")}</label>
     <label>إجراء التحسين للخميس القادم<textarea name="improvement" rows="2">${esc(r.improvement||"")}</textarea>${hint("إجراء واحد واضح، مثل: زيادة وقت الأركان ١٠ دقائق.")}</label>
     <button class="btn">حفظ</button></form>`}).join("")
   + `<div class="box hl"><h4>📊 تقرير Excel الشامل</h4>${hint("ملف Excel فيه ست أوراق: نتائج الخميسات، والمؤشرات الخمسة عشر، والإجابات الكتابية، وبطاقات المعلمات، ونقاط الفصول، وكل الردود. احفظيه في OneDrive أو Teams، وافتحيه مع Copilot للتحليل.")}<button class="btn hot" data-act="exp-xlsx">⬇️ تنزيل تقرير Excel</button></div>`
@@ -746,6 +782,7 @@ function tExtra(){
     <form data-form="badge-give"><div class="row2">
       <label>رمز الطالبة<input name="code" required placeholder="٢م-٥-فا">${hint("تجدينه في ردودها أو تسألينها عنه.")}</label>
       <label>الشارة<select name="badge">${BADGES.map(b=>`<option>${b.k}</option>`).join("")}</select></label></div><button class="btn">منح الشارة</button></form></details>`;
+  html += `<details class="box"><summary><b>🌍 آراء المجتمع</b> ${hint("من «معرض الخميسات»")}</summary>${RESP?(RESP.filter(r=>r.kind==="community").map(r=>`<div class="witem"><small>${esc((evById(r.event_id)||{}).title||"")} · ${esc(r.payload.role||"")} · ${["","😞","🙁","😐","🙂","😍"][+r.payload.sat]||""}${r.payload.who?" · "+esc(r.payload.who):""}</small><p>${esc(r.payload.note||"")}</p></div>`).join("")||'<p class="small">لا توجد آراء بعد.</p>'):'<p class="small">جارٍ التحميل…</p>'}</details>`;
   html += `<details class="box" data-act="open-resp"><summary><b>✍️ تصنيف إجابات «ماذا تعلّمتِ؟»</b> ${hint("لحساب مؤشر مستوى التعلّم التأمّلي — يمكن تأجيله")}</summary><div data-resp>${respBlock()}</div></details>`;
   html += `<details class="box"><summary><b>📈 مؤشرات آخر الفصل</b> ${hint("تُعبّأ مرة واحدة في نهاية الفصل")}</summary><form data-form="impact">
     ${manual.map(([id,n,h])=>{const m=M[id]||{};return `<fieldset class="mi"><legend>${n}</legend>${hint(h)}<div class="row2">
@@ -798,7 +835,7 @@ async function exportXlsx(){
     "متوسط القبلي ٪":r1(a.preMean), "متوسط البعدي ٪":r1(a.postMean), "مكسب التعلّم g":a.g==null?"بانتظار البيانات":Math.round(a.g*100)/100,
     "مستوى التعلّم التأمّلي ٪":r1(a.expressed), "مؤشرات المهارات (واضح) ٪":r1(a.skills), "مؤشرات القيم (واضح) ٪":r1(a.values),
     "ملاحظة أثر لدى الأسرة ٪":r1(a.parentPos),
-    "رضا الطالبات ٪":r1(a.satS.pos), "رضا المعلمات ٪":r1(a.satT.pos), "رضا أولياء الأمور ٪":r1(a.satP.pos),
+    "رضا الطالبات ٪":r1(a.satS.pos), "رضا المعلمات ٪":r1(a.satT.pos), "رضا أولياء الأمور ٪":r1(a.satP.pos), "رضا المجتمع ٪":r1(a.satC.pos), "آراء المجتمع":a.commN,
     "بطاقات المعلمات":a.teacherN, "ردود أولياء الأمور":a.parentN,
     "ماذا حدث":e.summary||"", "إجراء التحسين":r.improvement||"" }; });
   // ٢. المؤشرات
@@ -823,7 +860,7 @@ async function exportXlsx(){
   // ٥. النقاط
   const bRows = Object.entries(S.board).sort((a,b)=>b[1]-a[1]).map(([c,p],i)=>({"الترتيب":i+1,"الفصل":c,"النقاط":p}));
   // ٦. كل الردود
-  const kindAr={pre:"اختبار قبلي",post:"اختبار بعدي",role:"دور",idea:"فكرة",teacher:"بطاقة معلمة",parent:"ولي أمر"};
+  const kindAr={pre:"اختبار قبلي",post:"اختبار بعدي",role:"دور",idea:"فكرة",teacher:"بطاقة معلمة",parent:"ولي أمر",community:"رأي المجتمع"};
   const aRows = resp.map(x=>{const p=x.payload; const sc=(x.kind==="pre"||x.kind==="post")?(p.score!=null?p.score:score(x.kind,x.event_id,p)):""; return {
     "التاريخ":x.ts?new Date(x.ts).toLocaleString("ar-SA"):"", "الفعالية":evName(x.event_id), "النوع":kindAr[x.kind]||x.kind, "الرمز":p.code||"", "الفصل":p.cls||(p.code?(String(p.code).includes("-")?String(p.code).split("-")[0]:String(p.code).slice(0,2)):""),
     "الدرجة ٪":sc===""||sc==null?"":Math.round(sc), "الرضا (١-٥)":p.sat||"", "الدور":p.role||"", "الفكرة":p.idea||"", "ملاحظة ولي الأمر":(p.obs||[]).join("، "), "دعم الأسرة":p.support||"", "تعليق":p.note||p.example||"" }; });
@@ -834,6 +871,8 @@ async function exportXlsx(){
   add(wRows,"الإجابات الكتابية","لا توجد إجابات بعد");
   add(tRows,"بطاقات المعلمات","لا توجد بطاقات بعد");
   add(bRows,"نقاط الفصول","لم تُرصد نقاط بعد");
+  const cRows = resp.filter(r=>r.kind==="community").map(r=>({"الفعالية":evName(r.event_id),"الصفة":r.payload.role||"","الرضا (١-٥)":r.payload.sat||"","الرأي":r.payload.note||"","الاسم أو الجهة":r.payload.who||""}));
+  add(cRows,"آراء المجتمع","لا توجد آراء بعد");
   add(aRows,"كل الردود","لا توجد ردود بعد");
   XLSX.writeFile(wb, "تقرير خميسنا أحلى "+new Date().toISOString().slice(0,10)+".xlsx");
   toast("نُزّل تقرير Excel ✦");
@@ -880,7 +919,7 @@ const ROUTES = {
   "":vHome, "about":vAbout, "s":vStudents, "s/ev":vSEvent, "s/week":vSEvent, "s/join":vSEvent, "s/pre":vSEvent, "s/post":vSEvent, "s/after":vSEvent,
   "t":vTeachers, "t/guide":vTGuide, "t/card":vTCard, "t/results":vTResults,
   "p":vParents, "p/about":vPAbout, "p/support":vPSupport, "p/form":vPForm,
-  "board":vBoard, "impact":vImpact, "evidence":vEvidence, "team":vTeam
+  "board":vBoard, "impact":vImpact, "evidence":vEvidence, "opinion":vOpinion, "team":vTeam
 };
 function path(){ return (location.hash.replace(/^#\/?/,"").split("?")[0]).replace(/\/$/,""); }
 async function render(){
@@ -972,6 +1011,7 @@ document.addEventListener("submit", async ev=>{
       await STORE.submit(kind,eid,{code, role:fd.get("role"), idea:fd.get("idea")}); toast(kind==="role"?"سُجّل دورك 👑":"وصلت فكرتك 💡"); confetti(); render(); }
     else if(kind==="teacher"){ const Q=QUESTIONS[eid]||{teacherInd:["المشاركة","التعاون","التواصل","الاحترام"]}; const p={cls:fd.get("cls"),teacher:fd.get("teacher"),example:fd.get("example"),improve:fd.get("improve"),sat:fd.get("sat"),talents:fd.getAll("talents"),talentCount:fd.get("talentCount")}; Q.teacherInd.forEach((x,i)=>p["ind"+i]=fd.get("ind"+i));
       const w=await STORE.submit("teacher",eid,p); toast("شكرًا لكِ! وصلت بطاقة "+p.cls+(w==="local"?" (على هذا الجهاز)":"")); f.reset(); }
+    else if(kind==="community"){ await STORE.submit("community",eid,{role:fd.get("role"),sat:fd.get("sat"),note:fd.get("note"),who:fd.get("who")}); KV.set("kh2_done_community_"+eid,"1"); toast("شكرًا لكم 🌷 وصل رأيكم"); confetti(); render(); return; }
     else if(kind==="parent"){ const w=await STORE.submit("parent",eid,{cls:fd.get("cls"),obs:fd.getAll("obs"),support:fd.get("support"),sat:fd.get("sat"),note:fd.get("note")}); toast("شكرًا لمشاركتكم 🌷"+(w==="local"?" (على هذا الجهاز)":"")); f.reset(); }
     else if(kind==="badges"){ const code=readCode(f); if(!code) throw new Error("أكملي رمزك"); const b=S.badges[code]||[]; const box=document.querySelector("[data-badges]");
       box.innerHTML = b.length? `<div class="mybadges">${b.map(k=>{const x=BADGES.find(y=>y.k===k)||{e:"🏅"};return `<div class="mb"><span>${x.e}</span><b>${k}</b></div>`}).join("")}</div>` : `<p class="pending">لا شارات بعد لهذا الرمز — شاركي في الخميس القادم لتحصلي على أولى شاراتك ✨</p>`; if(b.length) confetti(); }
