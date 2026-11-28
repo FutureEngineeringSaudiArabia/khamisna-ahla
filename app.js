@@ -98,7 +98,7 @@ function readCode(form){
   if(f.get("savedcode")) return f.get("savedcode");
   const cls=f.get("cls"), num=f.get("num"), l=(f.get("letters")||"").trim();
   if(!cls||!num||l.length!==2) return null;
-  return `${cls}-${AR(num)}-${l}`;
+  return `${cls}${AR(num)}${l}`;
 }
 function rememberCode(c){ try{ KV.set("kh2_code", c); }catch(e){} }
 
@@ -205,7 +205,7 @@ function myBoard(){
   const doneEv=evs.filter(e=>["pre","role","post"].every(k=>isDone(k,e.id))).length;
   const steps=evs.reduce((a,e)=>a+["pre","role","post"].filter(k=>isDone(k,e.id)).length,0);
   const my=S.badges[c]||[];
-  const cls=c.split("-")[0];
+  const cls=c.includes("-")?c.split("-")[0]:c.slice(0,2);
   const ranks=Object.entries(S.board).sort((a,b)=>b[1]-a[1]); const ri=ranks.findIndex(x=>x[0]===cls);
   const H=S.highlights||{};
   const lead=ranks[0];
@@ -744,7 +744,7 @@ function tExtra(){
       <label>العدد<input type="number" name="count" min="1" value="1">${hint("مثال: ٥ طالبات شاركن ← اكتبي ٥.")}</label></div><button class="btn">رصد النقاط</button></form>
     <p class="small">الرصيد: ${Object.keys(S.board).length?Object.entries(S.board).sort((a,b)=>b[1]-a[1]).map(([c,p])=>`<span class="tag">${esc(c)}: ${AR(p)}</span>`).join(" "):"لا نقاط بعد."}</p>
     <form data-form="badge-give"><div class="row2">
-      <label>رمز الطالبة<input name="code" required placeholder="٢م-٠٥-فا">${hint("تجدينه في ردودها أو تسألينها عنه.")}</label>
+      <label>رمز الطالبة<input name="code" required placeholder="٢م٠٥فا">${hint("تجدينه في ردودها أو تسألينها عنه.")}</label>
       <label>الشارة<select name="badge">${BADGES.map(b=>`<option>${b.k}</option>`).join("")}</select></label></div><button class="btn">منح الشارة</button></form></details>`;
   html += `<details class="box" data-act="open-resp"><summary><b>✍️ تصنيف إجابات «ماذا تعلّمتِ؟»</b> ${hint("لحساب مؤشر مستوى التعلّم التأمّلي — يمكن تأجيله")}</summary><div data-resp>${respBlock()}</div></details>`;
   html += `<details class="box"><summary><b>📈 مؤشرات آخر الفصل</b> ${hint("تُعبّأ مرة واحدة في نهاية الفصل")}</summary><form data-form="impact">
@@ -825,7 +825,7 @@ async function exportXlsx(){
   // ٦. كل الردود
   const kindAr={pre:"اختبار قبلي",post:"اختبار بعدي",role:"دور",idea:"فكرة",teacher:"بطاقة معلمة",parent:"ولي أمر"};
   const aRows = resp.map(x=>{const p=x.payload; const sc=(x.kind==="pre"||x.kind==="post")?(p.score!=null?p.score:score(x.kind,x.event_id,p)):""; return {
-    "التاريخ":x.ts?new Date(x.ts).toLocaleString("ar-SA"):"", "الفعالية":evName(x.event_id), "النوع":kindAr[x.kind]||x.kind, "الرمز":p.code||"", "الفصل":p.cls||(p.code?String(p.code).split("-")[0]:""),
+    "التاريخ":x.ts?new Date(x.ts).toLocaleString("ar-SA"):"", "الفعالية":evName(x.event_id), "النوع":kindAr[x.kind]||x.kind, "الرمز":p.code||"", "الفصل":p.cls||(p.code?(String(p.code).includes("-")?String(p.code).split("-")[0]:String(p.code).slice(0,2)):""),
     "الدرجة ٪":sc===""||sc==null?"":Math.round(sc), "الرضا (١-٥)":p.sat||"", "الدور":p.role||"", "الفكرة":p.idea||"", "ملاحظة ولي الأمر":(p.obs||[]).join("، "), "دعم الأسرة":p.support||"", "تعليق":p.note||p.example||"" }; });
   const wb = XLSX.utils.book_new(); wb.Workbook={Views:[{RTL:true}]};
   const add=(rows,name,empty)=>{ const ws = XLSX.utils.json_to_sheet(rows.length?rows:[{"ملاحظة":empty}]); const keys=Object.keys((rows[0]||{"ملاحظة":empty})); ws["!cols"]=keys.map(k=>({wch:Math.min(45,Math.max(10,k.length+2,...rows.slice(0,50).map(r=>String(r[k]??"").length)))})); XLSX.utils.book_append_sheet(wb, ws, name); };
@@ -841,7 +841,7 @@ async function exportXlsx(){
 /* ================= دليل الاستخدام ================= */
 const HELP = [
   ["من أين أبدأ؟","اضغطي مربع «الطالبات»، سجّلي بياناتك مرة واحدة، ثم ادخلي الخميس واتبعي خطواته بالترتيب من الأعلى للأسفل."],
-  ["ما رمزي في المبادرة؟","فصلك + رقمك في الكشف + أول حرفين من اسمك، مثل ٢م-٠٥-فا. تختارينه من القوائم، ونستخدمه بدل الاسم لحماية خصوصيتك."],
+  ["ما رمزي في المبادرة؟","فصلك + رقمك في الكشف + أول حرفين من اسمك، مثل ٢م٠٥فا. تختارينه من القوائم، ونستخدمه بدل الاسم لحماية خصوصيتك."],
   ["هل الاختبار القبلي له درجة؟","لا. هو لمعرفة ما تعرفينه قبل الفعالية، ثم نقارنه بالبعدي لنعرف ما تعلّمتِه. لا يؤثر في تحصيلك."],
   ["لماذا أكتب الرمز نفسه في القبلي والبعدي؟","حتى نقارن إجابتيكِ ونحسب مقدار تعلّمك. اكتبيه بالطريقة نفسها في المرتين."],
   ["كيف أكتب «كنتُ أظن… والآن…»؟","اكتبي فكرة كانت عندك قبل الخميس، ثم ما عرفتِه بعده. يظهر مثال تحت السؤال."],
@@ -928,7 +928,7 @@ document.addEventListener("click", async ev=>{
   else if(act==="classify"){ S.classify=S.classify||{}; S.classify[el.dataset.key]=el.dataset.v; await persist(null); }
   else if(act==="publish"){ const resp=await STORE.responses(); const A=analyze(resp); S.published={at:new Date().toISOString(), events:A, overall:overall(A)};
     Object.values(S.published.events).forEach(x=>delete x.improve); await persist("نُشرت النتائج المجمّعة"); }
-  else if(act==="csv-template"){ ev.preventDefault(); download("khamisna-template.csv","event_id,kind,code,score\nculture-1448,pre,٢م-٠٥-فا,60\nculture-1448,post,٢م-٠٥-فا,80\n"); }
+  else if(act==="csv-template"){ ev.preventDefault(); download("khamisna-template.csv","event_id,kind,code,score\nculture-1448,pre,٢م٠٥فا,60\nculture-1448,post,٢م٠٥فا,80\n"); }
   else if(act==="exp-xlsx"){ try{ el.disabled=true; await exportXlsx(); }catch(e){ toast(e.message,false); } finally{ el.disabled=false; } }
   else if(act==="exp-csv"){ const r=await STORE.responses(); const rows=[["event_id","kind","ts","code","class","score","sat","deep","spec","improve","role","idea","obs","support"]];
     r.forEach(x=>{const p=x.payload; const sc=p.score!=null?p.score:(x.kind==="pre"||x.kind==="post"?score(x.kind,x.event_id,p):""); rows.push([x.event_id,x.kind,x.ts,p.code||"",p.cls||"",sc==null?"":sc,p.sat||"",p.deep||"",p.spec||"",p.improve||"",p.role||"",p.idea||"",(p.obs||[]).join("؛"),p.support||""]);});
@@ -983,7 +983,7 @@ document.addEventListener("submit", async ev=>{
     else if(kind==="ev"){ const e=S.events[+f.dataset.i]; ["title","track","status","date","iso","stage","goal"].forEach(k=>e[k]=fd.get(k)); S.links[e.id]=Object.assign(S.links[e.id]||{},{padlet:(fd.get("padlet")||"").trim()}); e.tasks={students:fd.get("t_students"),teachers:fd.get("t_teachers"),parents:fd.get("t_parents")}; await persist("حُفظت الفعالية"); }
     else if(kind==="rec"){ const o={}; for(const [k,v] of fd) o[k]=v.trim(); const ev=evById(f.dataset.id); if(ev) ev.summary=o.summary; delete o.summary; S.records[f.dataset.id]=o; await persist("حُفظت نتائج التنفيذ"); }
     else if(kind==="points"){ const P=POINTS.find(p=>p.k===fd.get("reason")); const pts=P.p*(+fd.get("count")||1); const c=fd.get("cls"); S.board[c]=(S.board[c]||0)+pts; S.boardLog.push({cls:c,pts,t:P.t,at:new Date().toISOString()}); await persist("رُصدت "+AR(pts)+" نقاط لـ "+c); }
-    else if(kind==="badge-give"){ const c=fd.get("code").trim(), b=fd.get("badge"); S.badges[c]=S.badges[c]||[]; if(!S.badges[c].includes(b)) S.badges[c].push(b); await persist("مُنحت شارة "+b); }
+    else if(kind==="badge-give"){ const c=fd.get("code").trim().replace(/[-\s]/g,""), b=fd.get("badge"); S.badges[c]=S.badges[c]||[]; if(!S.badges[c].includes(b)) S.badges[c].push(b); await persist("مُنحت شارة "+b); }
     else if(kind==="impact"){ INDICATORS.forEach(i=>{ if(fd.has(i.id+"_value")){ S.impact[i.id]={value:fd.get(i.id+"_value").trim(),baseline:(fd.get(i.id+"_baseline")||"").trim(),n:"",period:""}; } }); await persist("حُفظت المؤشرات"); }
   }catch(e){ toast(e.message,false); }
   finally{ if(btn) btn.disabled=false; }
