@@ -96,7 +96,7 @@ function codePicker(){
 function readCode(form){
   const f = new FormData(form);
   if(f.get("savedcode")) return f.get("savedcode");
-  const cls=f.get("cls"), num=f.get("num"), l=(f.get("letters")||"").trim();
+  const cls=f.get("cls"), num=f.get("num"), l=(f.get("letters")||"").trim().replace(/[أإآ]/g,"ا");
   if(!cls||!num||l.length!==2) return null;
   return `${cls}-${AR(+num)}-${l}`;
 }
