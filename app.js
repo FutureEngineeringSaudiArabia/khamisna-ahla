@@ -652,7 +652,7 @@ function vTeam(){
   if(!STORE.isAdmin()) return `<section class="wrap page">${back("#/","الرئيسية")}${banner("فريق المبادرة","لوحة التحكم · الدخول بالرقم السري")}
     <form class="box login" data-form="login"><h3>🔑 أدخلي الرقم السري</h3><input name="pin" type="password" inputmode="numeric" autocomplete="current-password" required placeholder="••••"><button class="btn hot">دخول</button>
     <p class="small">${STORE.shared?"🟢 يُتحقق من الرقم على الخادم.":"🟡 وضع المعاينة: التحقق على هذا الجهاز."}</p></form></section>`;
-  const tabs=[["guide","📘 دليل الفريق"],["before","١. قبل الخميس"],["after","٢. بعد الخميس"],["answers","📊 إجابات الطالبات"],["extra","إضافي"]];
+  const tabs=[["guide","📘 دليل الفريق"],["before","١. قبل الخميس"],["after","٢. بعد الخميس"],["answers","📊 الإجابات"],["extra","إضافي"]];
   const q = new URLSearchParams((location.hash.split("?")[1]||"")); if(q.get("tab")) teamTab=q.get("tab");
   if(!["guide","before","after","answers","extra"].includes(teamTab)) teamTab="before";
   return `<section class="wrap page">${back("#/","الرئيسية")}
@@ -685,7 +685,7 @@ function tGuide(){
     "اكتبي <b>الأدوار القيادية</b> و<b>المواهب</b> و<b>مصدر الأرقام</b>.",
     "اكتبي <b>«ماذا حدث؟»</b> و<b>إجراء التحسين</b> ← <b>حفظ</b>.",
     "ارفعي <b>تقرير الفعالية PDF</b> (نسخة دون الختم والتوقيع).",
-    "تبويب <b>«📊 إجابات الطالبات»</b> ← اختاري الخميس، وصنّفي الإجابات: <b>عميق / محدد / عام</b>.",
+    "تبويب <b>«📊 الإجابات»</b> ← اختاري الخميس، وصنّفي الإجابات: <b>عميق / محدد / عام</b>.",
     "اضغطي <b>«احسبي وانشري النتائج»</b> ← نزّلي <b>تقرير Excel</b>."],12)}
   <div class="box gsec"><h3><span class="gn">🏅</span> اختياري · التحفيز</h3><p>تبويب «إضافي»: ارصدي <b>نقاط الفصول</b>، وامنحي <b>الشارات</b> برمز الطالبة، واكتبي <b>موهبة الخميس</b> دون اسم كامل.</p></div>
   <div class="box warnbox"><h3>⚠️ تنبيهات مهمة</h3><ul class="ticks"><li>لا تُكتب أسماء الطالبات في الموقع، الرموز فقط.</li><li>لا يُعطى الرقم السري لأي طالبة.</li><li>الصور والتقارير تظهر للجميع في «معرض الخميسات»: بلا وجوه، وبلا ختم وتوقيع.</li></ul></div>`;
@@ -804,10 +804,11 @@ function codeKey(c){ const m=String(c).split("-"); return [m[0]||"", +EN(m[1]||0
 function tAnswers(){
   if(!RESP) return `<p class="small">جارٍ التحميل…</p>`;
   const cls=S.classify||{}; const FACE=["","😞","🙁","😐","🙂","😍"]; const FL=["","غير راضية جدًا","غير راضية","محايدة","راضية","راضية جدًا"];
-  const evs=S.events.filter(e=>RESP.some(r=>r.event_id===e.id && ["pre","post","role","idea"].includes(r.kind)));
-  if(!evs.length) return `<div class="empty">لا توجد إجابات للطالبات بعد.</div>`;
-  return hint("اضغطي على الخميس لتظهر إجاباته: الاختبار القبلي والبعدي، ومقياس الرضا، والإجابات الكتابية.") + evs.map((e,i)=>{
+  const evs=S.events.filter(e=>RESP.some(r=>r.event_id===e.id && ["pre","post","role","idea","parent"].includes(r.kind)));
+  if(!evs.length) return `<div class="empty">لا توجد إجابات بعد.</div>`;
+  return hint("اضغطي على الخميس لتظهر إجاباته: الطالبات (القبلي والبعدي، الرضا، الإجابات الكتابية) ثم أولياء الأمور.") + evs.map((e,i)=>{
     const R=RESP.filter(r=>r.event_id===e.id && r.payload && r.payload.code);
+    const PR=RESP.filter(r=>r.event_id===e.id && r.kind==="parent" && r.payload);
     const by={}; const g=c=>by[c]||(by[c]={});
     R.forEach(r=>{ const p=r.payload, x=g(p.code);
       if(r.kind==="pre"||r.kind==="post"){ const sc=p.score!=null?p.score:score(r.kind,e.id,p); if(sc!=null) x[r.kind]=Math.round(sc/20); }
@@ -824,7 +825,8 @@ function tAnswers(){
     const written=posts.flatMap(r=>[["deep","ماذا تعلّمتِ"],["spec","مهارة أو معلومة"]].filter(([k])=>r.payload[k]).map(([k,l])=>{const key=r.ts+"|"+k;
       return `<div class="witem"><small><b>${esc(r.payload.code)}</b> · ${l}</small><p>${esc(r.payload[k])}</p><div class="chips">${["عميق","محدد","عام"].map(v=>`<button type="button" class="pill btnpill ${cls[key]===v?"on":""}" data-act="classify" data-key="${esc(key)}" data-v="${v}">${v}</button>`).join("")}</div></div>`;}));
     const imp=posts.filter(r=>r.payload.improve).map(r=>`<p>• ${esc(r.payload.improve)} <small>(${esc(r.payload.code)})</small></p>`).join("");
-    return `<details class="box" ${i===evs.length-1?"open":""}><summary>${track(e.track).ic} <b>${esc(e.title)}</b> <small>· قبلي ${AR(nPre)} · بعدي ${AR(nPost)}</small></summary>
+    return `<details class="box" ${i===evs.length-1?"open":""}><summary>${track(e.track).ic} <b>${esc(e.title)}</b> <small>· قبلي ${AR(nPre)} · بعدي ${AR(nPost)} · أولياء أمور ${AR(PR.length)}</small></summary>
+      <h3>👧 الطالبات</h3>
       <h4>📝 الاختبار القبلي والبعدي</h4>
       <p class="small">متوسط القبلي: <b>${f1(avg("pre"))}</b> · متوسط البعدي: <b>${f1(avg("post"))}</b> <small>(للطالبات اللاتي حللن الاختبارين: ${AR(both.length)})</small></p>
       <div style="overflow-x:auto"><table class="tbl"><tr><th>الرمز</th><th>القبلي</th><th>البعدي</th><th>الدور</th><th>الرضا</th></tr>
@@ -836,6 +838,16 @@ function tAnswers(){
       ${written.length?`<div class="wlist">${written.join("")}</div>`:`<p class="small">لا توجد إجابات كتابية بعد.</p>`}
       ${imp?`<h4>🛠️ اقتراحات التحسين</h4>${imp}`:""}
       ${ideas.length?`<h4>💡 أفكار الطالبات</h4>${ideas.map(r=>`<p>• ${esc(r.payload.idea)} <small>(${esc(r.payload.code)})</small></p>`).join("")}`:""}
+      <h3 style="margin-top:18px">👨‍👩‍👧 أولياء الأمور <small>(${AR(PR.length)} ردًا)</small></h3>
+      ${PR.length?(()=>{ const ps=PR.map(r=>+r.payload.sat).filter(Boolean), pd=[1,2,3,4,5].map(k=>ps.filter(v=>v===k).length);
+        const oc={}; PR.forEach(r=>(r.payload.obs||[]).forEach(o=>oc[o]=(oc[o]||0)+1));
+        const sc={}; PR.forEach(r=>{const v=r.payload.support; if(v) sc[v]=(sc[v]||0)+1;});
+        const PL=["","غير راضٍ جدًا","غير راضٍ","محايد","راضٍ","راضٍ جدًا"];
+        const notes=PR.filter(r=>r.payload.note).map(r=>`<div class="witem"><small>${r.payload.cls?"فصل "+esc(r.payload.cls):"دون فصل"}</small><p>${esc(r.payload.note)}</p></div>`).join("");
+        return `<h4>👀 ماذا لاحظوا في المنزل؟</h4><table class="tbl">${Object.entries(oc).sort((a,b)=>b[1]-a[1]).map(([o,n])=>`<tr><td>${esc(o)}</td><td><b>${AR(n)}</b></td></tr>`).join("")||'<tr><td>لا توجد ملاحظات</td></tr>'}</table>
+        <h4>🤝 دعم الأسرة</h4><p class="small">${["نعم","لا","لا ينطبق"].map(k=>`${k}: <b>${AR(sc[k]||0)}</b>`).join(" · ")}</p>
+        <h4>😊 رضا أولياء الأمور</h4>${ps.length?`<p class="small">راضٍ أو راضٍ جدًا: <b>${AR(Math.round(100*ps.filter(v=>v>=4).length/ps.length))}٪</b></p><table class="tbl">${[5,4,3,2,1].map(k=>`<tr><td>${FACE[k]} ${PL[k]}</td><td><b>${AR(pd[k-1])}</b></td></tr>`).join("")}</table>`:'<p class="small">لا توجد ردود رضا.</p>'}
+        ${notes?`<h4>💬 ملاحظاتهم واقتراحاتهم</h4><div class="wlist">${notes}</div>`:""}`; })():`<p class="small">لا توجد ردود من أولياء الأمور لهذا الخميس بعد.</p>`}
     </details>`;
   }).join("");
 }
