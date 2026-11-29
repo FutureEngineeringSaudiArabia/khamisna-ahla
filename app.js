@@ -363,7 +363,7 @@ function vTResults(){
 const P_STEPS = [
   {href:"#/p/about", ico:"info",  ic:"📣", t:"تعرّفوا على الفعالية", todo:"اطّلعوا على هدف الفعالية وموعدها.", btn:"تعرّفوا عليها"},
   {href:"#/p/support", ico:"heart",ic:"🤲", t:"كيف تدعمون ابنتكم؟", todo:"خطوات بسيطة تدعم مشاركتها من المنزل.", btn:"اطّلعوا"},
-  {href:"#/p/form", ico:"msg",   ic:"💬", t:"رأيكم بعد الفعالية", todo:"شاركونا ما لاحظتموه، وقيّموا رضاكم 😍.", btn:"شاركونا"}
+  {href:"#/p/form", ico:"msg",   ic:"💬", t:"رأيكم في المبادرة", todo:"مرة واحدة: شاركونا ما لاحظتموه على ابنتكم خلال المبادرة، وقيّموا رضاكم 😍.", btn:"شاركونا"}
 ];
 function vParents(){
   const e = evById(currentEventId()), t=track(e.track);
@@ -387,19 +387,22 @@ function vPSupport(){
   return `<section class="wrap page">${back("#/p","أولياء الأمور")}${stepMap(P_STEPS,1)}${eventPicker("#/p/support")}
     <div class="box hl" style="--c:${t.c}"><h3>🤲 دعمكم في ${esc(t.name)}</h3><p>${esc(e.tasks.parents)}</p>
     <ul class="ticks"><li>اسألوها: ما دوركِ في هذا الخميس؟</li><li>بعد الفعالية: ما أجمل شيء تعلّمتِه؟</li><li>شجّعوها على الإجابة عن الاختبار البعدي ورأيها.</li></ul>
-    <a class="btn hot" href="#/p/form">شاركونا ما لاحظتموه ←</a></div></section>`;
+    <a class="btn hot" href="#/p/form">شاركونا رأيكم في المبادرة ←</a></div></section>`;
 }
 function vPForm(){
-  const e=evById(currentEventId()), t=track(e.track), Q=QUESTIONS[e.id]||{parentObs:["حدّثتني عمّا تعلّمته","بادرت بالمشاركة","لم أتمكن من الملاحظة"],parentSupport:"هل ساعدت الأسرة ابنتها في الاستعداد؟"};
-  const classes=[].concat(...Object.values(CONFIG.classes)), L=S.links[e.id]||{};
-  return `<section class="wrap page">${back("#/p","أولياء الأمور")}${stepMap(P_STEPS,2)}${eventPicker("#/p/form")}
-    <form class="box" data-form="parent"><h3>💬 رأيكم بعد ${esc(t.name)}</h3>
+  const classes=[].concat(...Object.values(CONFIG.classes));
+  const OBS=["تحدّثت عمّا تعلّمته في أيام الخميس","أصبحت متحمّسة ليوم الخميس والحضور","بادرت بالمشاركة أو الاستعداد لفعالية","ظهرت عليها مهارة أو موهبة","لم أتمكن من الملاحظة"];
+  if(KV.get("kh2_done_parent")) return `<section class="wrap page">${back("#/p","أولياء الأمور")}${stepMap(P_STEPS,2)}
+    <div class="box done"><h3>🌷 شكرًا لكم</h3><p>وصل رأيكم في المبادرة. نسعد بشراكتكم.</p></div></section>`;
+  return `<section class="wrap page">${back("#/p","أولياء الأمور")}${stepMap(P_STEPS,2)}
+    <form class="box" data-form="parent"><h3>💬 رأيكم في مبادرة «خميسنا أحلى»</h3>
+      <p class="small">مرة واحدة عن المبادرة كلها، وليس عن خميس محدد.</p>
       <label>فصل الابنة (اختياري)<select name="cls"><option value="">—</option>${classes.map(c=>`<option>${c}</option>`).join("")}</select></label>
-      <b class="lbl">ماذا لاحظتم في المنزل؟ (يمكن اختيار أكثر من خيار)</b>
-      <div class="chips col">${Q.parentObs.map(o=>`<label class="pill"><input type="checkbox" name="obs" value="${o}"><span>${o}</span></label>`).join("")}</div>
-      <b class="lbl">${esc(Q.parentSupport)}</b>
+      <b class="lbl">ماذا لاحظتم على ابنتكم خلال المبادرة؟ (يمكن اختيار أكثر من خيار)</b>
+      <div class="chips col">${OBS.map(o=>`<label class="pill"><input type="checkbox" name="obs" value="${o}"><span>${o}</span></label>`).join("")}</div>
+      <b class="lbl">هل ساعدت الأسرة ابنتها في الاستعداد لأي فعالية؟</b>
       <div class="chips">${["نعم","لا","لا ينطبق"].map(o=>`<label class="pill"><input type="radio" name="support" value="${o}" required><span>${o}</span></label>`).join("")}</div>
-      <div class="satbox"><h3>😍 قياس الرضا</h3><p class="qt">ما مدى رضاكم عن الفعالية؟</p>${facesInput("sat").replace(/راضية/g,"راضٍ")}</div>
+      <div class="satbox"><h3>😍 قياس الرضا</h3><p class="qt">ما مدى رضاكم عن المبادرة؟</p>${facesInput("sat").replace(/راضية/g,"راضٍ").replace(/محايدة/g,"محايد")}</div>
       <label>ملاحظة أو اقتراح (اختياري)<textarea name="note" rows="2" maxlength="300"></textarea></label>
       <button class="btn hot big">إرسال</button>
       ${saveBadge()}
@@ -454,7 +457,7 @@ function analyze(resp){
     let sk=0,skC=0,va=0,vaC=0; const skillsClear=new Set();
     teach.forEach(r=>Q.teacherInd.forEach((ind,i)=>{ const v=r.payload["ind"+i]; if(!v) return;
       if(VALUE_IND.has(ind)){ va++; if(v==="واضح") vaC++; } else { sk++; if(v==="واضح"){ skC++; skillsClear.add(ind);} } }));
-    const par = R.filter(r=>r.kind==="parent");
+    const par = [];
     const parObs = par.filter(r=>{const o=r.payload.obs||[]; return o.length && !(o.length===1 && o[0]==="لم أتمكن من الملاحظة");});
     const parPos = parObs.filter(r=>(r.payload.obs||[]).some(o=>o!=="لم أتمكن من الملاحظة"));
     const sat = arr => { const v=arr.map(r=>+r.payload.sat).filter(Boolean); return {n:v.length, pos:pct(v.filter(x=>x>=4).length,v.length), dist:[1,2,3,4,5].map(k=>v.filter(x=>x===k).length)}; };
@@ -473,6 +476,13 @@ function analyze(resp){
       improve: teach.map(r=>r.payload.improve).filter(Boolean).concat(posts.map(r=>r.payload.improve).filter(Boolean))
     };
   }
+  { // أولياء الأمور: رأي واحد عن المبادرة عمومًا
+    const par=resp.filter(r=>r.kind==="parent"&&r.payload);
+    const parObs=par.filter(r=>{const o=r.payload.obs||[]; return o.length && !(o.length===1 && o[0]==="لم أتمكن من الملاحظة");});
+    const v=par.map(r=>+r.payload.sat).filter(Boolean);
+    Object.defineProperty(out,"_par",{enumerable:false,value:{n:par.length,obsN:parObs.length,pos:pct(parObs.length,parObs.length),
+      satP:{n:v.length,pos:pct(v.filter(x=>x>=4).length,v.length)}}});
+  }
   return out;
 }
 function overall(A){
@@ -483,11 +493,11 @@ function overall(A){
   m.expressed = wavg("expressed","classified");
   m.skills = wavg("skills","teacherN");
   m.values = wavg("values","teacherN");
-  m.parents = wavg("parentPos","parentObsN");
+  const PA=A._par; m.parents = PA&&PA.obsN?{v:PA.pos,n:PA.obsN}:null;
   const sv=new Set(); ids.forEach(i=>A[i].skillsClear.forEach(x=>sv.add(x))); m.skillvar = sv.size?{v:sv.size,n:ids.reduce((a,i)=>a+A[i].teacherN,0)}:null;
   const tf=new Set(); let tc=0; ids.forEach(i=>{A[i].talentFields.forEach(x=>tf.add(x)); tc+=A[i].talentCount;}); m.talents = (tc||tf.size)?{v:tc, fields:tf.size, n:ids.reduce((a,i)=>a+A[i].teacherN,0)}:null;
   const satAll = k => { let pos=0,n=0; ids.forEach(i=>{ const s=A[i][k]; if(s.n){ pos+=s.pos*s.n/100; n+=s.n; } }); return n?{v:pos/n*100,n}:null; };
-  m.satS=satAll("satS"); m.satT=satAll("satT"); m.satP=satAll("satP"); m.satC=satAll("satC");
+  m.satS=satAll("satS"); m.satT=satAll("satT"); m.satP=PA&&PA.satP.n?{v:PA.satP.pos,n:PA.satP.n}:null; m.satC=satAll("satC");
   return m;
 }
 function mergeSat(k){ const ev=(S.published&&S.published.events)||{}; const d=[0,0,0,0,0]; Object.values(ev).forEach(x=>x[k]&&x[k].dist.forEach((v,i)=>d[i]+=v)); const n=d.reduce((a,b)=>a+b,0); return {n,dist:d,pos:n?(d[3]+d[4])/n*100:null}; }
@@ -516,7 +526,7 @@ function eventResultsBlock(id){
       <div><small>مؤشرات القيم (واضح)</small>${cell(a&&a.values!=null?n(a.values):null,"٪")}</div>
     </div>
     ${satPanel(a)}
-    ${a?`<p class="small">عدد الردود: قبلي ${AR(a.nPre)} · بعدي ${AR(a.nPost)} · متطابقة ${AR(a.nMatched)} · بطاقات ملاحظة ${AR(a.teacherN)} · أولياء أمور ${AR(a.parentN)}</p>`:""}
+    ${a?`<p class="small">عدد الردود: قبلي ${AR(a.nPre)} · بعدي ${AR(a.nPost)} · متطابقة ${AR(a.nMatched)} · بطاقات ملاحظة ${AR(a.teacherN)}</p>`:""}
     <h4>🧾 سجل التنفيذ</h4>
     <div class="kpis">
       <div><small>الحضور</small>${cell(r.attendance?AR(r.attendance):null)}</div>
@@ -804,11 +814,10 @@ function codeKey(c){ const m=String(c).split("-"); return [m[0]||"", +EN(m[1]||0
 function tAnswers(){
   if(!RESP) return `<p class="small">جارٍ التحميل…</p>`;
   const cls=S.classify||{}; const FACE=["","😞","🙁","😐","🙂","😍"]; const FL=["","غير راضية جدًا","غير راضية","محايدة","راضية","راضية جدًا"];
-  const evs=S.events.filter(e=>RESP.some(r=>r.event_id===e.id && ["pre","post","role","idea","parent"].includes(r.kind)));
-  if(!evs.length) return `<div class="empty">لا توجد إجابات بعد.</div>`;
-  return hint("اضغطي على الخميس لتظهر إجاباته: الطالبات (القبلي والبعدي، الرضا، الإجابات الكتابية) ثم أولياء الأمور.") + evs.map((e,i)=>{
+  const evs=S.events.filter(e=>RESP.some(r=>r.event_id===e.id && ["pre","post","role","idea"].includes(r.kind)));
+  const PR=RESP.filter(r=>r.kind==="parent"&&r.payload);
+  return hint("اضغطي على الخميس لتظهر إجابات طالباته: القبلي والبعدي، والرضا، والإجابات الكتابية. ورأي أولياء الأمور في المبادرة كلها في آخر الصفحة.") + (evs.length?"":`<div class="empty">لا توجد إجابات للطالبات بعد.</div>`) + evs.map((e,i)=>{
     const R=RESP.filter(r=>r.event_id===e.id && r.payload && r.payload.code);
-    const PR=RESP.filter(r=>r.event_id===e.id && r.kind==="parent" && r.payload);
     const by={}; const g=c=>by[c]||(by[c]={});
     R.forEach(r=>{ const p=r.payload, x=g(p.code);
       if(r.kind==="pre"||r.kind==="post"){ const sc=p.score!=null?p.score:score(r.kind,e.id,p); if(sc!=null) x[r.kind]=Math.round(sc/20); }
@@ -825,8 +834,7 @@ function tAnswers(){
     const written=posts.flatMap(r=>[["deep","ماذا تعلّمتِ"],["spec","مهارة أو معلومة"]].filter(([k])=>r.payload[k]).map(([k,l])=>{const key=r.ts+"|"+k;
       return `<div class="witem"><small><b>${esc(r.payload.code)}</b> · ${l}</small><p>${esc(r.payload[k])}</p><div class="chips">${["عميق","محدد","عام"].map(v=>`<button type="button" class="pill btnpill ${cls[key]===v?"on":""}" data-act="classify" data-key="${esc(key)}" data-v="${v}">${v}</button>`).join("")}</div></div>`;}));
     const imp=posts.filter(r=>r.payload.improve).map(r=>`<p>• ${esc(r.payload.improve)} <small>(${esc(r.payload.code)})</small></p>`).join("");
-    return `<details class="box" ${i===evs.length-1?"open":""}><summary>${track(e.track).ic} <b>${esc(e.title)}</b> <small>· قبلي ${AR(nPre)} · بعدي ${AR(nPost)} · أولياء أمور ${AR(PR.length)}</small></summary>
-      <h3>👧 الطالبات</h3>
+    return `<details class="box" ${i===evs.length-1?"open":""}><summary>${track(e.track).ic} <b>${esc(e.title)}</b> <small>· قبلي ${AR(nPre)} · بعدي ${AR(nPost)}</small></summary>
       <h4>📝 الاختبار القبلي والبعدي</h4>
       <p class="small">متوسط القبلي: <b>${f1(avg("pre"))}</b> · متوسط البعدي: <b>${f1(avg("post"))}</b> <small>(للطالبات اللاتي حللن الاختبارين: ${AR(both.length)})</small></p>
       <div style="overflow-x:auto"><table class="tbl"><tr><th>الرمز</th><th>القبلي</th><th>البعدي</th><th>الدور</th><th>الرضا</th></tr>
@@ -838,7 +846,8 @@ function tAnswers(){
       ${written.length?`<div class="wlist">${written.join("")}</div>`:`<p class="small">لا توجد إجابات كتابية بعد.</p>`}
       ${imp?`<h4>🛠️ اقتراحات التحسين</h4>${imp}`:""}
       ${ideas.length?`<h4>💡 أفكار الطالبات</h4>${ideas.map(r=>`<p>• ${esc(r.payload.idea)} <small>(${esc(r.payload.code)})</small></p>`).join("")}`:""}
-      <h3 style="margin-top:18px">👨‍👩‍👧 أولياء الأمور <small>(${AR(PR.length)} ردًا)</small></h3>
+    </details>`;
+  }).join("") + `<details class="box"><summary>👨‍👩‍👧 <b>أولياء الأمور</b> <small>· رأيهم في المبادرة عمومًا · ${AR(PR.length)} ردًا</small></summary>
       ${PR.length?(()=>{ const ps=PR.map(r=>+r.payload.sat).filter(Boolean), pd=[1,2,3,4,5].map(k=>ps.filter(v=>v===k).length);
         const oc={}; PR.forEach(r=>(r.payload.obs||[]).forEach(o=>oc[o]=(oc[o]||0)+1));
         const sc={}; PR.forEach(r=>{const v=r.payload.support; if(v) sc[v]=(sc[v]||0)+1;});
@@ -847,9 +856,8 @@ function tAnswers(){
         return `<h4>👀 ماذا لاحظوا في المنزل؟</h4><table class="tbl">${Object.entries(oc).sort((a,b)=>b[1]-a[1]).map(([o,n])=>`<tr><td>${esc(o)}</td><td><b>${AR(n)}</b></td></tr>`).join("")||'<tr><td>لا توجد ملاحظات</td></tr>'}</table>
         <h4>🤝 دعم الأسرة</h4><p class="small">${["نعم","لا","لا ينطبق"].map(k=>`${k}: <b>${AR(sc[k]||0)}</b>`).join(" · ")}</p>
         <h4>😊 رضا أولياء الأمور</h4>${ps.length?`<p class="small">راضٍ أو راضٍ جدًا: <b>${AR(Math.round(100*ps.filter(v=>v>=4).length/ps.length))}٪</b></p><table class="tbl">${[5,4,3,2,1].map(k=>`<tr><td>${FACE[k]} ${PL[k]}</td><td><b>${AR(pd[k-1])}</b></td></tr>`).join("")}</table>`:'<p class="small">لا توجد ردود رضا.</p>'}
-        ${notes?`<h4>💬 ملاحظاتهم واقتراحاتهم</h4><div class="wlist">${notes}</div>`:""}`; })():`<p class="small">لا توجد ردود من أولياء الأمور لهذا الخميس بعد.</p>`}
+        ${notes?`<h4>💬 ملاحظاتهم واقتراحاتهم</h4><div class="wlist">${notes}</div>`:""}`; })():`<p class="small">لا توجد ردود من أولياء الأمور بعد.</p>`}
     </details>`;
-  }).join("");
 }
 function respBlock(){
   if(!RESP) return `<p class="small">جارٍ التحميل…</p>`;
@@ -876,9 +884,8 @@ async function exportXlsx(){
     "ردود القبلي":a.nPre, "ردود البعدي":a.nPost, "المتطابقة":a.nMatched,
     "متوسط القبلي ٪":r1(a.preMean), "متوسط البعدي ٪":r1(a.postMean), "مكسب التعلّم g":a.g==null?"بانتظار البيانات":Math.round(a.g*100)/100,
     "مستوى التعلّم التأمّلي ٪":r1(a.expressed), "مؤشرات المهارات (واضح) ٪":r1(a.skills), "مؤشرات القيم (واضح) ٪":r1(a.values),
-    "ملاحظة أثر لدى الأسرة ٪":r1(a.parentPos),
-    "رضا الطالبات ٪":r1(a.satS.pos), "رضا المعلمات ٪":r1(a.satT.pos), "رضا أولياء الأمور ٪":r1(a.satP.pos), "رضا المجتمع ٪":r1(a.satC.pos), "آراء المجتمع":a.commN,
-    "بطاقات المعلمات":a.teacherN, "ردود أولياء الأمور":a.parentN,
+    "رضا الطالبات ٪":r1(a.satS.pos), "رضا المعلمات ٪":r1(a.satT.pos), "رضا المجتمع ٪":r1(a.satC.pos), "آراء المجتمع":a.commN,
+    "بطاقات المعلمات":a.teacherN,
     "ماذا حدث":e.summary||"", "إجراء التحسين":r.improvement||"" }; });
   // ٢. المؤشرات
   const recs=Object.values(S.records), sum=k=>recs.reduce((x,r)=>x+(+r[k]||0),0);
@@ -1059,7 +1066,7 @@ document.addEventListener("submit", async ev=>{
     else if(kind==="teacher"){ const Q=QUESTIONS[eid]||{teacherInd:["المشاركة","التعاون","التواصل","الاحترام"]}; const p={cls:fd.get("cls"),teacher:fd.get("teacher"),example:fd.get("example"),improve:fd.get("improve"),sat:fd.get("sat"),talents:fd.getAll("talents"),talentCount:fd.get("talentCount")}; Q.teacherInd.forEach((x,i)=>p["ind"+i]=fd.get("ind"+i));
       const w=await STORE.submit("teacher",eid,p); toast("شكرًا لكِ! وصلت بطاقة "+p.cls+(w==="local"?" (على هذا الجهاز)":"")); f.reset(); }
     else if(kind==="community"){ await STORE.submit("community",eid,{role:fd.get("role"),sat:fd.get("sat"),note:fd.get("note"),who:fd.get("who")}); KV.set("kh2_done_community_"+eid,"1"); toast("شكرًا لكم 🌷 وصل رأيكم"); confetti(); render(); return; }
-    else if(kind==="parent"){ const w=await STORE.submit("parent",eid,{cls:fd.get("cls"),obs:fd.getAll("obs"),support:fd.get("support"),sat:fd.get("sat"),note:fd.get("note")}); toast("شكرًا لمشاركتكم 🌷"+(w==="local"?" (على هذا الجهاز)":"")); f.reset(); }
+    else if(kind==="parent"){ if(KV.get("kh2_done_parent")) throw new Error("أرسلتم رأيكم من قبل"); const w=await STORE.submit("parent","initiative",{cls:fd.get("cls"),obs:fd.getAll("obs"),support:fd.get("support"),sat:fd.get("sat"),note:fd.get("note")}); KV.set("kh2_done_parent","1"); toast("شكرًا لمشاركتكم 🌷"+(w==="local"?" (على هذا الجهاز)":"")); confetti(); render(); return; }
     else if(kind==="badges"){ const code=readCode(f); if(!code) throw new Error("أكملي رمزك"); const b=S.badges[code]||[]; const box=document.querySelector("[data-badges]");
       box.innerHTML = b.length? `<div class="mybadges">${b.map(k=>{const x=BADGES.find(y=>y.k===k)||{e:"🏅"};return `<div class="mb"><span>${x.e}</span><b>${k}</b></div>`}).join("")}</div>` : `<p class="pending">لا شارات بعد لهذا الرمز — شاركي في الخميس القادم لتحصلي على أولى شاراتك ✨</p>`; if(b.length) confetti(); }
     else if(kind==="login"){ const ok=await STORE.login(fd.get("pin")); if(!ok) throw new Error("الرقم السري غير صحيح"); teamTab="events"; render(); }
