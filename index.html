@@ -278,6 +278,16 @@ code{background:var(--lav3);border-radius:6px;padding:0 5px;direction:ltr;displa
 footer{text-align:center;color:var(--mut);font-size:13.5px;padding:26px 16px 10px;border-top:1px solid var(--lav2);margin-top:30px}
 #mode{display:block;margin-top:4px;font-size:12px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.kpihome{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:-26px auto 0;position:relative;max-width:760px}
+.kpihome div{background:var(--bg);border:2px solid var(--lav2);border-radius:22px;padding:12px 6px;text-align:center;box-shadow:var(--sh)}
+.kpihome span{font-size:22px;display:block}.kpihome b{display:block;font-family:"Readex Pro";font-size:28px;line-height:1.2;color:var(--v)}.kpihome b em{font-style:normal;font-size:22px;opacity:.7}.kpihome small{color:var(--mut);font-size:13px}
+@media(min-width:760px){.kpihome{grid-template-columns:repeat(6,1fr)}}
+.kpinote{text-align:center;font-size:13px;color:var(--mut);margin:8px 0 0}.kpinote a{color:var(--teal);font-weight:700}
+.qtabs{justify-content:center;margin-bottom:10px}
+.quotes{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}.quotes[hidden]{display:none}
+.quote{margin:0;background:var(--bg);border:2px solid var(--lav2);border-right:6px solid var(--lav);border-radius:20px;padding:14px 18px;box-shadow:var(--sh)}
+.quote p{margin:0 0 6px;font-size:16px;line-height:1.8}.quote cite{font-style:normal;color:var(--teal);font-size:13.5px;font-weight:700}
+.qempty{text-align:center;grid-column:1/-1}
 </style>
 </head>
 <body>
