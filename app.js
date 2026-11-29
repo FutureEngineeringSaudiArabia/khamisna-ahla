@@ -814,10 +814,11 @@ function codeKey(c){ const m=String(c).split("-"); return [m[0]||"", +EN(m[1]||0
 function tAnswers(){
   if(!RESP) return `<p class="small">جارٍ التحميل…</p>`;
   const cls=S.classify||{}; const FACE=["","😞","🙁","😐","🙂","😍"]; const FL=["","غير راضية جدًا","غير راضية","محايدة","راضية","راضية جدًا"];
-  const evs=S.events.filter(e=>RESP.some(r=>r.event_id===e.id && ["pre","post","role","idea"].includes(r.kind)));
+  const evs=S.events.filter(e=>RESP.some(r=>r.event_id===e.id && ["pre","post","role","idea","teacher"].includes(r.kind)));
   const PR=RESP.filter(r=>r.kind==="parent"&&r.payload);
-  return hint("اضغطي على الخميس لتظهر إجابات طالباته: القبلي والبعدي، والرضا، والإجابات الكتابية. ورأي أولياء الأمور في المبادرة كلها في آخر الصفحة.") + (evs.length?"":`<div class="empty">لا توجد إجابات للطالبات بعد.</div>`) + evs.map((e,i)=>{
+  return hint("اضغطي على الخميس لتظهر إجاباته: الطالبات (القبلي والبعدي، والرضا، والإجابات الكتابية) ثم بطاقات ملاحظة المعلمات. ورأي أولياء الأمور في المبادرة كلها في آخر الصفحة.") + (evs.length?"":`<div class="empty">لا توجد إجابات للطالبات بعد.</div>`) + evs.map((e,i)=>{
     const R=RESP.filter(r=>r.event_id===e.id && r.payload && r.payload.code);
+    const TR=RESP.filter(r=>r.event_id===e.id && r.kind==="teacher" && r.payload);
     const by={}; const g=c=>by[c]||(by[c]={});
     R.forEach(r=>{ const p=r.payload, x=g(p.code);
       if(r.kind==="pre"||r.kind==="post"){ const sc=p.score!=null?p.score:score(r.kind,e.id,p); if(sc!=null) x[r.kind]=Math.round(sc/20); }
@@ -834,7 +835,8 @@ function tAnswers(){
     const written=posts.flatMap(r=>[["deep","ماذا تعلّمتِ"],["spec","مهارة أو معلومة"]].filter(([k])=>r.payload[k]).map(([k,l])=>{const key=r.ts+"|"+k;
       return `<div class="witem"><small><b>${esc(r.payload.code)}</b> · ${l}</small><p>${esc(r.payload[k])}</p><div class="chips">${["عميق","محدد","عام"].map(v=>`<button type="button" class="pill btnpill ${cls[key]===v?"on":""}" data-act="classify" data-key="${esc(key)}" data-v="${v}">${v}</button>`).join("")}</div></div>`;}));
     const imp=posts.filter(r=>r.payload.improve).map(r=>`<p>• ${esc(r.payload.improve)} <small>(${esc(r.payload.code)})</small></p>`).join("");
-    return `<details class="box" ${i===evs.length-1?"open":""}><summary>${track(e.track).ic} <b>${esc(e.title)}</b> <small>· قبلي ${AR(nPre)} · بعدي ${AR(nPost)}</small></summary>
+    return `<details class="box" ${i===evs.length-1?"open":""}><summary>${track(e.track).ic} <b>${esc(e.title)}</b> <small>· قبلي ${AR(nPre)} · بعدي ${AR(nPost)} · بطاقات المعلمات ${AR(TR.length)}</small></summary>
+      <h3>👧 الطالبات</h3>
       <h4>📝 الاختبار القبلي والبعدي</h4>
       <p class="small">متوسط القبلي: <b>${f1(avg("pre"))}</b> · متوسط البعدي: <b>${f1(avg("post"))}</b> <small>(للطالبات اللاتي حللن الاختبارين: ${AR(both.length)})</small></p>
       <div style="overflow-x:auto"><table class="tbl"><tr><th>الرمز</th><th>القبلي</th><th>البعدي</th><th>الدور</th><th>الرضا</th></tr>
@@ -846,6 +848,16 @@ function tAnswers(){
       ${written.length?`<div class="wlist">${written.join("")}</div>`:`<p class="small">لا توجد إجابات كتابية بعد.</p>`}
       ${imp?`<h4>🛠️ اقتراحات التحسين</h4>${imp}`:""}
       ${ideas.length?`<h4>💡 أفكار الطالبات</h4>${ideas.map(r=>`<p>• ${esc(r.payload.idea)} <small>(${esc(r.payload.code)})</small></p>`).join("")}`:""}
+      <h3 style="margin-top:18px">👩‍🏫 بطاقات ملاحظة المعلمات</h3>
+      ${TR.length?(()=>{ const IND=(QUESTIONS[e.id]||{}).teacherInd||["المشاركة","التعاون","التواصل","الاحترام"]; const VL={"واضح":"✅ واضح","جزئي":"🟡 جزئي","لم":"⬜ لم يظهر"};
+        const ts=TR.map(r=>+r.payload.sat).filter(Boolean), td=[1,2,3,4,5].map(k=>ts.filter(v=>v===k).length);
+        const cards=[...TR].sort((a,b)=>String(a.payload.cls).localeCompare(String(b.payload.cls),"ar")).map(r=>{const p=r.payload;
+          return `<div class="witem"><small><b>فصل ${esc(p.cls||"—")}</b>${p.teacher?" · "+esc(p.teacher):""}${p.sat?" · "+FACE[+p.sat]:""}</small>
+          <table class="tbl">${IND.map((x,i)=>`<tr><td>${esc(x)}</td><td>${VL[p["ind"+i]]||"—"}</td></tr>`).join("")}</table>
+          ${p.example?`<p><b>مثال:</b> ${esc(p.example)}</p>`:""}
+          ${(p.talents||[]).length?`<p><b>مواهب:</b> ${p.talents.map(esc).join("، ")}${+p.talentCount?` (${AR(+p.talentCount)} طالبة)`:""}</p>`:""}
+          ${p.improve?`<p><b>تحسين:</b> ${esc(p.improve)}</p>`:""}</div>`;}).join("");
+        return `${ts.length?`<p class="small">رضا المعلمات: راضية أو راضية جدًا <b>${AR(Math.round(100*ts.filter(v=>v>=4).length/ts.length))}٪</b> · ${[5,4,3,2,1].map(k=>`${FACE[k]} ${AR(td[k-1])}`).join(" · ")}</p>`:""}<div class="wlist">${cards}</div>`; })():`<p class="small">لا توجد بطاقات ملاحظة لهذا الخميس بعد.</p>`}
     </details>`;
   }).join("") + `<details class="box"><summary>👨‍👩‍👧 <b>أولياء الأمور</b> <small>· رأيهم في المبادرة عمومًا · ${AR(PR.length)} ردًا</small></summary>
       ${PR.length?(()=>{ const ps=PR.map(r=>+r.payload.sat).filter(Boolean), pd=[1,2,3,4,5].map(k=>ps.filter(v=>v===k).length);
