@@ -474,7 +474,7 @@ function analyze(resp){
     const mean = a => a.length? a.reduce((x,y)=>x+y,0)/a.length : null;
     const posts = R.filter(r=>r.kind==="post");
     const cls = S.classify||{};
-    const written = posts.flatMap(r=>[["deep",r],["spec",r]].filter(([k])=>r.payload[k]).map(([k])=>cls[r.ts+"|"+k]));
+    const written = posts.flatMap(r=>[["deep",r],["spec",r]].filter(([k])=>r.payload[k]).map(([k])=>clsOf(r,k)));
     const classified = written.filter(Boolean);
     const teach = R.filter(r=>r.kind==="teacher");
     const Q = QUESTIONS[e.id]||{teacherInd:[]};
@@ -832,6 +832,19 @@ function tExtra(){
   return html;
 }
 
+
+/* ===== التصنيف التلقائي للإجابات الكتابية (يمكن للفريق تعديله) ===== */
+function autoClass(t){
+  const x=String(t||"").replace(/[ً-ْـ]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").trim();
+  const w=x.split(/\s+/).filter(Boolean).length;
+  if(!w) return null;
+  if(/كنت\s*(اظن|اعتقد|احسب|افكر|اتوقع|اشوف)|ادركت|اصبحت\s*ادرك|اكتشفت|(غيرت|تغيرت)\s*(نظرتي|رايي|فكرتي)|فهمت\s*ان|صرت\s*اعرف|ما\s*كنت\s*اعرف/.test(x)) return "عميق";
+  if(/(لان|بسبب|لذلك|حتي)\s/.test(x) && w>=8) return "عميق";
+  if(w<=3 || /^(لا\s*شي|ما\s*تعلمت|لا\s*اعرف|لا\s*يوجد|لايوجد|ماادري|ما\s*ادري)/.test(x)) return "عام";
+  if(w<=6 && /(استمتعت|ممتع|حلو|جميل|رائع|مفيد|كان\s*يوم|الفعاليه\s*حلوه)/.test(x)) return "عام";
+  return "محدد";
+}
+function clsOf(r,k){ const c=(S.classify||{})[r.ts+"|"+k]; return c||autoClass(r.payload&&r.payload[k]); }
 /* ===== إجابات الطالبات: كل خميس وحده ===== */
 const EN=t=>String(t).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
 function codeKey(c){ const m=String(c).split("-"); return [m[0]||"", +EN(m[1]||0)||0]; }
@@ -857,7 +870,7 @@ function tAnswers(){
     const satPos=sats.length?Math.round(100*sats.filter(v=>v>=4).length/sats.length):null;
     const posts=R.filter(r=>r.kind==="post"); const ideas=R.filter(r=>r.kind==="idea"&&r.payload.idea);
     const written=posts.flatMap(r=>[["deep","ماذا تعلّمتِ"],["spec","مهارة أو معلومة"]].filter(([k])=>r.payload[k]).map(([k,l])=>{const key=r.ts+"|"+k;
-      return `<div class="witem"><small><b>${esc(r.payload.code)}</b> · ${l}</small><p>${esc(r.payload[k])}</p><div class="chips">${["عميق","محدد","عام"].map(v=>`<button type="button" class="pill btnpill ${cls[key]===v?"on":""}" data-act="classify" data-key="${esc(key)}" data-v="${v}">${v}</button>`).join("")}</div></div>`;}));
+      return `<div class="witem"><small><b>${esc(r.payload.code)}</b> · ${l}${cls[key]?"":` · <span class="autotag">تصنيف تلقائي</span>`}</small><p>${esc(r.payload[k])}</p><div class="chips">${["عميق","محدد","عام"].map(v=>`<button type="button" class="pill btnpill ${clsOf(r,k)===v?"on":""}" data-act="classify" data-key="${esc(key)}" data-v="${v}">${v}</button>`).join("")}</div></div>`;}));
     const imp=posts.filter(r=>r.payload.improve).map(r=>`<p>• ${esc(r.payload.improve)} <small>(${esc(r.payload.code)})</small></p>`).join("");
     return `<details class="box" ${i===evs.length-1?"open":""}><summary>${track(e.track).ic} <b>${esc(e.title)}</b> <small>· قبلي ${AR(nPre)} · بعدي ${AR(nPost)} · بطاقات المعلمات ${AR(TR.length)}</small></summary>
       <h3>👧 الطالبات</h3>
@@ -868,7 +881,7 @@ function tAnswers(){
       <h4>😊 مقياس الرضا</h4>
       ${sats.length?`<p class="small">عدد الردود: ${AR(sats.length)} · راضية أو راضية جدًا: <b>${AR(satPos)}٪</b></p>
       <table class="tbl">${[5,4,3,2,1].map(k=>`<tr><td>${FACE[k]} ${FL[k]}</td><td><b>${AR(dist[k-1])}</b></td></tr>`).join("")}</table>`:`<p class="small">لا توجد ردود رضا بعد.</p>`}
-      <h4>✍️ الإجابات الكتابية</h4>${hint("صنّفيها إن رغبتِ: عميق «كنت أظن… والآن…» · محدد: معلومة أو مهارة واضحة · عام: مثل «استمتعت».")}
+      <h4>✍️ الإجابات الكتابية</h4>${hint("الموقع يصنّفها تلقائيًا: عميق «كنت أظن… والآن…» أو فيها تعليل · محدد: معلومة أو مهارة واضحة · عام: مثل «استمتعت». إن خالفتِ التصنيف اضغطي الصحيح.")}
       ${written.length?`<div class="wlist">${written.join("")}</div>`:`<p class="small">لا توجد إجابات كتابية بعد.</p>`}
       ${imp?`<h4>🛠️ اقتراحات التحسين</h4>${imp}`:""}
       ${ideas.length?`<h4>💡 أفكار الطالبات</h4>${ideas.map(r=>`<p>• ${esc(r.payload.idea)} <small>(${esc(r.payload.code)})</small></p>`).join("")}`:""}
@@ -900,7 +913,7 @@ function respBlock(){
   const posts=RESP.filter(r=>r.kind==="post"); const cls=S.classify||{};
   const ideas=RESP.filter(r=>r.kind==="idea");
   return `${hint("عميق: «كنت أظن… والآن…» بتغيّر واضح · محدد: معلومة أو مهارة واضحة · عام: كلام عام مثل «استمتعت».")}
-    ${posts.length?`<div class="wlist">${posts.flatMap(r=>["deep","spec"].filter(k=>r.payload[k]).map(k=>{const key=r.ts+"|"+k;return `<div class="witem"><small>${esc(r.payload.code)} · ${esc((evById(r.event_id)||{}).title||"")}</small><p>${esc(r.payload[k])}</p><div class="chips">${["عميق","محدد","عام"].map(v=>`<button type="button" class="pill btnpill ${cls[key]===v?"on":""}" data-act="classify" data-key="${esc(key)}" data-v="${v}">${v}</button>`).join("")}</div></div>`})).join("")}</div>`:`<div class="empty">لا توجد إجابات بعد.</div>`}
+    ${posts.length?`<div class="wlist">${posts.flatMap(r=>["deep","spec"].filter(k=>r.payload[k]).map(k=>{const key=r.ts+"|"+k;return `<div class="witem"><small>${esc(r.payload.code)} · ${esc((evById(r.event_id)||{}).title||"")}</small><p>${esc(r.payload[k])}</p><div class="chips">${["عميق","محدد","عام"].map(v=>`<button type="button" class="pill btnpill ${clsOf(r,k)===v?"on":""}" data-act="classify" data-key="${esc(key)}" data-v="${v}">${v}</button>`).join("")}</div></div>`})).join("")}</div>`:`<div class="empty">لا توجد إجابات بعد.</div>`}
     <h4>💡 أفكار الطالبات</h4>${ideas.map(r=>`<p>• ${esc(r.payload.idea)} <small>(${esc(r.payload.code)})</small></p>`).join("")||'<p class="small">لا توجد أفكار بعد.</p>'}`;
 }
 
@@ -937,7 +950,7 @@ async function exportXlsx(){
   // ٣. الإجابات الكتابية
   const cls=S.classify||{};
   const wRows = resp.filter(r=>r.kind==="post").flatMap(r=>[["deep","كنتُ أظن… والآن…"],["spec","معلومة أو مهارة"]].filter(([k])=>r.payload[k]).map(([k,t])=>({
-    "الفعالية":evName(r.event_id), "رمز الطالبة":r.payload.code, "نوع السؤال":t, "الإجابة":r.payload[k], "التصنيف (عميق/محدد/عام)":cls[r.ts+"|"+k]||"", "اقتراح التحسين":r.payload.improve||"" })));
+    "الفعالية":evName(r.event_id), "رمز الطالبة":r.payload.code, "نوع السؤال":t, "الإجابة":r.payload[k], "التصنيف (عميق/محدد/عام)":clsOf(r,k)||"", "اقتراح التحسين":r.payload.improve||"" })));
   // ٤. بطاقات المعلمات
   const tRows = resp.filter(r=>r.kind==="teacher").map(r=>{ const Q=QUESTIONS[r.event_id]||{teacherInd:[]}; const o={"الفعالية":evName(r.event_id),"الفصل":r.payload.cls||""};
     Q.teacherInd.forEach((ind,i)=>o[ind]={"واضح":"ظهر بوضوح","جزئي":"ظهر جزئيًا","لم":"لم يظهر"}[r.payload["ind"+i]]||"");
