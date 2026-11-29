@@ -652,14 +652,14 @@ function vTeam(){
   if(!STORE.isAdmin()) return `<section class="wrap page">${back("#/","الرئيسية")}${banner("فريق المبادرة","لوحة التحكم · الدخول بالرقم السري")}
     <form class="box login" data-form="login"><h3>🔑 أدخلي الرقم السري</h3><input name="pin" type="password" inputmode="numeric" autocomplete="current-password" required placeholder="••••"><button class="btn hot">دخول</button>
     <p class="small">${STORE.shared?"🟢 يُتحقق من الرقم على الخادم.":"🟡 وضع المعاينة: التحقق على هذا الجهاز."}</p></form></section>`;
-  const tabs=[["guide","📘 دليل الفريق"],["before","١. قبل الخميس"],["after","٢. بعد الخميس"],["extra","إضافي"]];
+  const tabs=[["guide","📘 دليل الفريق"],["before","١. قبل الخميس"],["after","٢. بعد الخميس"],["answers","📊 إجابات الطالبات"],["extra","إضافي"]];
   const q = new URLSearchParams((location.hash.split("?")[1]||"")); if(q.get("tab")) teamTab=q.get("tab");
-  if(!["guide","before","after","extra"].includes(teamTab)) teamTab="before";
+  if(!["guide","before","after","answers","extra"].includes(teamTab)) teamTab="before";
   return `<section class="wrap page">${back("#/","الرئيسية")}
     ${banner("لوحة فريق المبادرة","مهمتان لكل خميس: قبله وبعده")}
     <div class="teamhead"><button class="btn ghost sm" data-act="logout">خروج</button></div>
     <div class="tabs">${tabs.map(([k,l])=>`<button class="tab ${k===teamTab?"on":""}" data-act="tab" data-tab="${k}">${l}</button>`).join("")}</div>
-    <div class="tabbody">${({guide:tGuide,before:tBefore,after:tAfter,extra:tExtra})[teamTab]()}</div>
+    <div class="tabbody">${({guide:tGuide,before:tBefore,after:tAfter,answers:tAnswers,extra:tExtra})[teamTab]()}</div>
   </section>`;
 }
 
@@ -685,7 +685,7 @@ function tGuide(){
     "اكتبي <b>الأدوار القيادية</b> و<b>المواهب</b> و<b>مصدر الأرقام</b>.",
     "اكتبي <b>«ماذا حدث؟»</b> و<b>إجراء التحسين</b> ← <b>حفظ</b>.",
     "ارفعي <b>تقرير الفعالية PDF</b> (نسخة دون الختم والتوقيع).",
-    "تبويب <b>«إضافي»</b> ← صنّفي الإجابات: <b>عميق / محدد / عام</b>.",
+    "تبويب <b>«📊 إجابات الطالبات»</b> ← اختاري الخميس، وصنّفي الإجابات: <b>عميق / محدد / عام</b>.",
     "اضغطي <b>«احسبي وانشري النتائج»</b> ← نزّلي <b>تقرير Excel</b>."],12)}
   <div class="box gsec"><h3><span class="gn">🏅</span> اختياري · التحفيز</h3><p>تبويب «إضافي»: ارصدي <b>نقاط الفصول</b>، وامنحي <b>الشارات</b> برمز الطالبة، واكتبي <b>موهبة الخميس</b> دون اسم كامل.</p></div>
   <div class="box warnbox"><h3>⚠️ تنبيهات مهمة</h3><ul class="ticks"><li>لا تُكتب أسماء الطالبات في الموقع، الرموز فقط.</li><li>لا يُعطى الرقم السري لأي طالبة.</li><li>الصور والتقارير تظهر للجميع في «معرض الخميسات»: بلا وجوه، وبلا ختم وتوقيع.</li></ul></div>`;
@@ -772,7 +772,6 @@ function tExtra(){
       <label>رمز الطالبة<input name="code" required placeholder="٢م-٥-فا">${hint("تجدينه في ردودها أو تسألينها عنه.")}</label>
       <label>الشارة<select name="badge">${BADGES.map(b=>`<option>${b.k}</option>`).join("")}</select></label></div><button class="btn">منح الشارة</button></form></details>`;
   html += `<details class="box"><summary><b>🌍 آراء المجتمع</b> ${hint("من «معرض الخميسات»")}</summary>${RESP?(RESP.filter(r=>r.kind==="community").map(r=>`<div class="witem"><small>${esc((evById(r.event_id)||{}).title||"")} · ${esc(r.payload.role||"")} · ${["","😞","🙁","😐","🙂","😍"][+r.payload.sat]||""}${r.payload.who?" · "+esc(r.payload.who):""}</small><p>${esc(r.payload.note||"")}</p></div>`).join("")||'<p class="small">لا توجد آراء بعد.</p>'):'<p class="small">جارٍ التحميل…</p>'}</details>`;
-  html += `<details class="box" data-act="open-resp"><summary><b>✍️ تصنيف إجابات «ماذا تعلّمتِ؟»</b> ${hint("لحساب مؤشر مستوى التعلّم التأمّلي — يمكن تأجيله")}</summary><div data-resp>${respBlock()}</div></details>`;
   html += `<details class="box"><summary><b>📈 مؤشرات آخر الفصل</b> ${hint("تُعبّأ مرة واحدة في نهاية الفصل")}</summary><form data-form="impact">
     ${manual.map(([id,n,h])=>{const m=M[id]||{};return `<fieldset class="mi"><legend>${n}</legend>${hint(h)}<div class="row2">
       <label>خط الأساس (قبل)<input name="${id}_baseline" value="${esc(m.baseline||"")}"></label>
@@ -797,6 +796,48 @@ function tExtra(){
     <button class="btn" data-act="exp-csv">تصدير الردود إلى Excel</button><button class="btn ghost" data-act="print-report">تقرير للطباعة PDF</button></div>
     <form data-form="pin"><label>رقم سري جديد<input name="pin" type="password" minlength="4" required inputmode="numeric"></label><button class="btn">تغيير الرقم السري</button></form></details>`;
   return html;
+}
+
+/* ===== إجابات الطالبات: كل خميس وحده ===== */
+const EN=t=>String(t).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+function codeKey(c){ const m=String(c).split("-"); return [m[0]||"", +EN(m[1]||0)||0]; }
+function tAnswers(){
+  if(!RESP) return `<p class="small">جارٍ التحميل…</p>`;
+  const cls=S.classify||{}; const FACE=["","😞","🙁","😐","🙂","😍"]; const FL=["","غير راضية جدًا","غير راضية","محايدة","راضية","راضية جدًا"];
+  const evs=S.events.filter(e=>RESP.some(r=>r.event_id===e.id && ["pre","post","role","idea"].includes(r.kind)));
+  if(!evs.length) return `<div class="empty">لا توجد إجابات للطالبات بعد.</div>`;
+  return hint("اضغطي على الخميس لتظهر إجاباته: الاختبار القبلي والبعدي، ومقياس الرضا، والإجابات الكتابية.") + evs.map((e,i)=>{
+    const R=RESP.filter(r=>r.event_id===e.id && r.payload && r.payload.code);
+    const by={}; const g=c=>by[c]||(by[c]={});
+    R.forEach(r=>{ const p=r.payload, x=g(p.code);
+      if(r.kind==="pre"||r.kind==="post"){ const sc=p.score!=null?p.score:score(r.kind,e.id,p); if(sc!=null) x[r.kind]=Math.round(sc/20); }
+      if(r.kind==="post"){ x.sat=+p.sat||0; }
+      if(r.kind==="role"&&p.role) x.role=p.role; });
+    const codes=Object.keys(by).sort((a,b)=>{const A=codeKey(a),B=codeKey(b);return A[0]<B[0]?-1:A[0]>B[0]?1:A[1]-B[1];});
+    const nPre=codes.filter(c=>by[c].pre!=null).length, nPost=codes.filter(c=>by[c].post!=null).length;
+    const both=codes.filter(c=>by[c].pre!=null&&by[c].post!=null);
+    const avg=k=>both.length?(both.reduce((a,c)=>a+by[c][k],0)/both.length):null;
+    const f1=v=>v==null?"—":AR((Math.round(v*10)/10).toString())+" من ٥";
+    const sats=codes.map(c=>by[c].sat).filter(Boolean); const dist=[1,2,3,4,5].map(k=>sats.filter(v=>v===k).length);
+    const satPos=sats.length?Math.round(100*sats.filter(v=>v>=4).length/sats.length):null;
+    const posts=R.filter(r=>r.kind==="post"); const ideas=R.filter(r=>r.kind==="idea"&&r.payload.idea);
+    const written=posts.flatMap(r=>[["deep","ماذا تعلّمتِ"],["spec","مهارة أو معلومة"]].filter(([k])=>r.payload[k]).map(([k,l])=>{const key=r.ts+"|"+k;
+      return `<div class="witem"><small><b>${esc(r.payload.code)}</b> · ${l}</small><p>${esc(r.payload[k])}</p><div class="chips">${["عميق","محدد","عام"].map(v=>`<button type="button" class="pill btnpill ${cls[key]===v?"on":""}" data-act="classify" data-key="${esc(key)}" data-v="${v}">${v}</button>`).join("")}</div></div>`;}));
+    const imp=posts.filter(r=>r.payload.improve).map(r=>`<p>• ${esc(r.payload.improve)} <small>(${esc(r.payload.code)})</small></p>`).join("");
+    return `<details class="box" ${i===evs.length-1?"open":""}><summary>${track(e.track).ic} <b>${esc(e.title)}</b> <small>· قبلي ${AR(nPre)} · بعدي ${AR(nPost)}</small></summary>
+      <h4>📝 الاختبار القبلي والبعدي</h4>
+      <p class="small">متوسط القبلي: <b>${f1(avg("pre"))}</b> · متوسط البعدي: <b>${f1(avg("post"))}</b> <small>(للطالبات اللاتي حللن الاختبارين: ${AR(both.length)})</small></p>
+      <div style="overflow-x:auto"><table class="tbl"><tr><th>الرمز</th><th>القبلي</th><th>البعدي</th><th>الدور</th><th>الرضا</th></tr>
+      ${codes.map(c=>{const x=by[c];return `<tr><td><b>${esc(c)}</b></td><td>${x.pre!=null?AR(x.pre)+" من ٥":"—"}</td><td>${x.post!=null?AR(x.post)+" من ٥":"—"}</td><td>${esc(x.role||"—")}</td><td>${x.sat?FACE[x.sat]:"—"}</td></tr>`;}).join("")}</table></div>
+      <h4>😊 مقياس الرضا</h4>
+      ${sats.length?`<p class="small">عدد الردود: ${AR(sats.length)} · راضية أو راضية جدًا: <b>${AR(satPos)}٪</b></p>
+      <table class="tbl">${[5,4,3,2,1].map(k=>`<tr><td>${FACE[k]} ${FL[k]}</td><td><b>${AR(dist[k-1])}</b></td></tr>`).join("")}</table>`:`<p class="small">لا توجد ردود رضا بعد.</p>`}
+      <h4>✍️ الإجابات الكتابية</h4>${hint("صنّفيها إن رغبتِ: عميق «كنت أظن… والآن…» · محدد: معلومة أو مهارة واضحة · عام: مثل «استمتعت».")}
+      ${written.length?`<div class="wlist">${written.join("")}</div>`:`<p class="small">لا توجد إجابات كتابية بعد.</p>`}
+      ${imp?`<h4>🛠️ اقتراحات التحسين</h4>${imp}`:""}
+      ${ideas.length?`<h4>💡 أفكار الطالبات</h4>${ideas.map(r=>`<p>• ${esc(r.payload.idea)} <small>(${esc(r.payload.code)})</small></p>`).join("")}`:""}
+    </details>`;
+  }).join("");
 }
 function respBlock(){
   if(!RESP) return `<p class="small">جارٍ التحميل…</p>`;
@@ -917,7 +958,7 @@ async function render(){
   const g0 = p.split("/")[0];
   const v = (g0==="t"||g0==="p") && locked(g0) ? ()=>vGate(g0) : (ROUTES[p] || vHome);
   if(p==="team"){ const qt=new URLSearchParams(location.hash.split("?")[1]||"").get("tab"); if(qt) teamTab=qt; }
-  if(p==="team" && STORE.isAdmin() && RESP===null && (teamTab==="extra"||teamTab==="after")) loadResp();
+  if(p==="team" && STORE.isAdmin() && RESP===null && (teamTab==="extra"||teamTab==="after"||teamTab==="answers")) loadResp();
   app.classList.remove("in");
   app.innerHTML = v();
   requestAnimationFrame(()=>app.classList.add("in"));
@@ -953,7 +994,7 @@ document.addEventListener("click", async ev=>{
   else if(act==="zin"||act==="zout"){ zoom=Math.min(1.4,Math.max(.85,zoom+(act==="zin"?.1:-.1))); document.documentElement.style.fontSize=(16*zoom)+"px"; document.getElementById("app").style.zoom=zoom; }
   else if(act==="help-open"){ document.body.insertAdjacentHTML("beforeend", helpModal()); }
   else if(act==="help-close" || (act==="help-bg")){ document.querySelector("[data-modal]")?.remove(); }
-  else if(act==="tab"){ teamTab=el.dataset.tab; history.replaceState(null,"","#/team?tab="+teamTab); if(teamTab==="extra"||teamTab==="after"){ RESP=null; loadResp(); } render(); }
+  else if(act==="tab"){ teamTab=el.dataset.tab; history.replaceState(null,"","#/team?tab="+teamTab); if(teamTab==="extra"||teamTab==="after"||teamTab==="answers"){ RESP=null; loadResp(); } render(); }
   else if(act==="logout"){ STORE.logout(); RESP=null; render(); }
   else if(act==="add-ev"){ const id="ev-"+Date.now(); S.events.push({id,track:"skills",title:"فعالية جديدة",date:"",iso:new Date().toISOString().slice(0,10),stage:"المتوسطة والثانوية",status:"مسودة",goal:"",summary:"",tasks:{students:"",teachers:"",parents:""},talents:[]}); S.links[id]={}; await persist("أُضيفت مسودة فعالية"); }
   else if(act==="classify"){ S.classify=S.classify||{}; S.classify[el.dataset.key]=el.dataset.v; await persist(null); }
