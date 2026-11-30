@@ -742,7 +742,7 @@ function evForm(e,i){
       <label>عنوان الفعالية<input name="title" value="${esc(e.title)}" required>${hint("يظهر للطالبات والمعلمات وأولياء الأمور.")}</label>
       <label>نوع الخميس<select name="track">${TRACKS.map(t=>`<option value="${t.id}" ${t.id===e.track?"selected":""}>${t.name}</option>`).join("")}</select>${hint("يحدد البطاقة التي تظهر فيها الفعالية في الرئيسية.")}</label>
       <label>الحالة<select name="status">${["مسودة","مجدولة","منفّذة"].map(s=>`<option ${s===e.status?"selected":""}>${s}</option>`).join("")}</select>${hint("مسودة: لا تظهر للزوار · مجدولة: قبل الموعد · منفّذة: بعد التنفيذ.")}</label>
-      <label>المرحلة المستهدفة<select name="stage">${["المتوسطة","الثانوية","المتوسطة والثانوية"].map(s=>`<option ${s===e.stage?"selected":""}>${s}</option>`).join("")}</select></label>
+      <label>المرحلة المستهدفة<select name="stage">${["جميع طالبات المدرسة","المتوسطة","الثانوية"].map(s=>`<option ${s===e.stage?"selected":""}>${s}</option>`).join("")}</select></label>
       <label>الموعد كما يُكتب<input name="date" value="${esc(e.date)}" placeholder="الخميس ٩ / ٦ / ١٤٤٨هـ">${hint("النص الذي يظهر في الموقع.")}</label>
       <label>تاريخ الفعالية من التقويم<input type="date" name="iso" value="${esc(e.iso)}">${hint("يستخدمه الموقع للعدّ التنازلي فقط.")}</label>
     </div>
