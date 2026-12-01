@@ -1056,7 +1056,12 @@ document.addEventListener("click", async ev=>{
   if(act==="pick-ev"){ setEvent(el.dataset.id); render(); }
   else if(act==="pick-ev-go"){ setEvent(el.dataset.id); }
   else if(act==="code-change"){ KV.del("kh2_code"); if(path()!=="s") location.hash="#/s"; else render(); }
-  else if(act==="open-report"){ try{ el.disabled=true; const d=await STORE.getReport(el.dataset.id); if(!d) throw new Error("لم يُرفع التقرير بعد"); const bin=atob(d.data); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); const url=URL.createObjectURL(new Blob([u],{type:"application/pdf"})); const w=window.open(url,"_blank"); if(!w){ const a=document.createElement("a"); a.href=url; a.download=d.name||"تقرير.pdf"; a.click(); } }catch(e){ toast(e.message,false);} finally{ el.disabled=false; } }
+  else if(act==="open-report"){ let w=null; try{ w=window.open("","_blank"); if(w){ try{ w.document.write('<html dir="rtl"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>جارٍ فتح التقرير…</title></head><body style="font-family:system-ui;display:grid;place-items:center;height:90vh;color:#33227f;font-size:20px">📄 جارٍ فتح التقرير…</body></html>'); }catch(e){} }
+      el.disabled=true; toast("جارٍ فتح التقرير…"); const d=await STORE.getReport(el.dataset.id); if(!d) throw new Error("لم يُرفع التقرير بعد");
+      const bin=atob(d.data); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i);
+      const url=URL.createObjectURL(new Blob([u],{type:"application/pdf"}));
+      if(w && !w.closed){ w.location.href=url; } else { const a=document.createElement("a"); a.href=url; a.download=d.name||"تقرير.pdf"; document.body.appendChild(a); a.click(); a.remove(); }
+    }catch(e){ if(w&&!w.closed) w.close(); toast(e.message,false);} finally{ el.disabled=false; } }
   else if(act==="del-report"){ try{ await STORE.deleteReport(el.dataset.id); S.reports=S.reports||{}; delete S.reports[el.dataset.id]; await persist("حُذف التقرير"); }catch(e){ toast(e.message,false);} }
   else if(act==="menu"){ document.body.classList.toggle("menu-open"); }
   else if(act==="dark"){ document.body.classList.toggle("dark"); try{KV.set("kh2_dark",document.body.classList.contains("dark")?"1":"")}catch(e){} }
