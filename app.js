@@ -633,7 +633,7 @@ function galCard(e, full){
     ${stats.length?`<div class="gstats">${stats.map(([v,l])=>`<div><b>${typeof v==="number"||/^\d+$/.test(v)?AR(v):AR(v)}</b><small>${l}</small></div>`).join("")}</div>`:""}
     <div class="acts">
       ${L.padlet?linkBtn(L.padlet,"📸 صور وشواهد الفعالية","btn hot"):`<span class="pending">📸 الشواهد قيد الإضافة</span>`}
-      ${(S.reports||{})[e.id]?`<button class="btn ghost" data-act="open-report" data-id="${e.id}">📄 تقرير الفعالية</button>`:`<span class="pending">📄 التقرير قيد الإعداد</span>`}
+      ${(S.reports||{})[e.id]?((S.reports[e.id].url)?`<a class="btn ghost" href="${esc(S.reports[e.id].url)}" target="_blank" rel="noopener">📄 تقرير الفعالية</a>`:`<button class="btn ghost" data-act="open-report" data-id="${e.id}">📄 تقرير الفعالية</button>`):`<span class="pending">📄 التقرير قيد الإعداد</span>`}
     </div>
     ${full?"":`<a class="gopin" href="#/opinion" data-act="pick-ev-go" data-id="${e.id}">💬 شاركونا رأيكم في هذا الخميس ←</a>`}
   </article>`;
