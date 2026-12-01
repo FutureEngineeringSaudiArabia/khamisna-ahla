@@ -4,7 +4,7 @@ const $ = s => document.querySelector(s);
 const app = $("#app");
 let S = null;            // الحالة العامة
 let RESP = null;         // الردود (للفريق فقط)
-const VALUE_IND = new Set(["احترام الثقافات","الاحترام","الروح الرياضية"]);
+const VALUE_IND = new Set(["احترام الثقافات","الاحترام","الروح الرياضية","الالتزام بالتعليمات"]);
 const AR = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]).replace(/\./g,"٫");
 const esc = t => String(t==null?"":t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const track = id => TRACKS.find(t=>t.id===id) || TRACKS[0];
@@ -269,7 +269,7 @@ function testForm(kind, e){
       <h3 class="part">✍️ ماذا تعلّمتِ؟</h3>
       <div class="q write"><p class="qt">قبل هذا الخميس كنتُ أظن… والآن…</p><div class="ex">مثال: ${esc(Q.deepEx)}</div>
         <textarea name="deep" rows="3" maxlength="400" required placeholder="كنتُ أظن … والآن …"></textarea></div>
-      <div class="q write"><p class="qt">اكتبي معلومة جديدة أو مهارة واحدة تعلّمتِها.</p><div class="ex">مثال: ${esc(Q.specEx)}</div>
+      <div class="q write"><p class="qt">${esc(Q.specQ||"اكتبي معلومة جديدة أو مهارة واحدة تعلّمتِها.")}</p><div class="ex">مثال: ${esc(Q.specEx)}</div>
         <textarea name="spec" rows="2" maxlength="300" required></textarea></div>
       <div class="q write"><p class="qt">ما الذي تقترحينه لتحسين الخميس القادم؟ <small>(اختياري)</small></p>
         <textarea name="improve" rows="2" maxlength="300"></textarea></div>
