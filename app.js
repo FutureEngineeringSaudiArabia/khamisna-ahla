@@ -460,7 +460,7 @@ function vBoard(){
 /* ================= التحليل ================= */
 function score(kind, evId, ans){
   const qs = QUESTIONS[evId] && QUESTIONS[evId][kind]; if(!qs) return null;
-  let c=0; qs.forEach((q,i)=>{ if(+ans["q"+i]===q.a) c++; }); return c/qs.length*100;
+  const dr=(QUESTIONS[evId].drop)||[]; let c=0,n=0; qs.forEach((q,i)=>{ if(dr.includes(i)) return; n++; if(+ans["q"+i]===q.a) c++; }); return n? c/n*100 : null;
 }
 function analyze(resp){
   const out = {};
@@ -858,16 +858,17 @@ function tAnswers(){
   return hint("اضغطي على الخميس لتظهر إجاباته: الطالبات (القبلي والبعدي، والرضا، والإجابات الكتابية) ثم بطاقات ملاحظة المعلمات. ورأي أولياء الأمور في المبادرة كلها في آخر الصفحة.") + (evs.length?"":`<div class="empty">لا توجد إجابات للطالبات بعد.</div>`) + evs.map((e,i)=>{
     const R=RESP.filter(r=>r.event_id===e.id && r.payload && r.payload.code);
     const TR=RESP.filter(r=>r.event_id===e.id && r.kind==="teacher" && r.payload);
+    const NQ=Math.max(1,(((QUESTIONS[e.id]||{}).pre)||[1,1,1,1,1]).length-(((QUESTIONS[e.id]||{}).drop)||[]).length); const OF=" من "+AR(NQ);
     const by={}; const g=c=>by[c]||(by[c]={});
     R.forEach(r=>{ const p=r.payload, x=g(p.code);
-      if(r.kind==="pre"||r.kind==="post"){ const sc=p.score!=null?p.score:score(r.kind,e.id,p); if(sc!=null) x[r.kind]=Math.round(sc/20); }
+      if(r.kind==="pre"||r.kind==="post"){ const sc=p.score!=null?p.score:score(r.kind,e.id,p); if(sc!=null) x[r.kind]=Math.round(sc*NQ/100); }
       if(r.kind==="post"){ x.sat=+p.sat||0; }
       if(r.kind==="role"&&p.role) x.role=p.role; });
     const codes=Object.keys(by).sort((a,b)=>{const A=codeKey(a),B=codeKey(b);return A[0]<B[0]?-1:A[0]>B[0]?1:A[1]-B[1];});
     const nPre=codes.filter(c=>by[c].pre!=null).length, nPost=codes.filter(c=>by[c].post!=null).length;
     const both=codes.filter(c=>by[c].pre!=null&&by[c].post!=null);
     const avg=k=>both.length?(both.reduce((a,c)=>a+by[c][k],0)/both.length):null;
-    const f1=v=>v==null?"—":AR((Math.round(v*10)/10).toString())+" من ٥";
+    const f1=v=>v==null?"—":AR((Math.round(v*10)/10).toString())+OF;
     const sats=codes.map(c=>by[c].sat).filter(Boolean); const dist=[1,2,3,4,5].map(k=>sats.filter(v=>v===k).length);
     const satPos=sats.length?Math.round(100*sats.filter(v=>v>=4).length/sats.length):null;
     const posts=R.filter(r=>r.kind==="post"); const ideas=R.filter(r=>r.kind==="idea"&&r.payload.idea);
@@ -879,7 +880,7 @@ function tAnswers(){
       <h4>📝 الاختبار القبلي والبعدي</h4>
       <p class="small">متوسط القبلي: <b>${f1(avg("pre"))}</b> · متوسط البعدي: <b>${f1(avg("post"))}</b> <small>(للطالبات اللاتي حللن الاختبارين: ${AR(both.length)})</small></p>
       <div style="overflow-x:auto"><table class="tbl"><tr><th>الرمز</th><th>القبلي</th><th>البعدي</th><th>الدور</th><th>الرضا</th></tr>
-      ${codes.map(c=>{const x=by[c];return `<tr><td><b>${esc(c)}</b></td><td>${x.pre!=null?AR(x.pre)+" من ٥":"—"}</td><td>${x.post!=null?AR(x.post)+" من ٥":"—"}</td><td>${esc(x.role||"—")}</td><td>${x.sat?FACE[x.sat]:"—"}</td></tr>`;}).join("")}</table></div>
+      ${codes.map(c=>{const x=by[c];return `<tr><td><b>${esc(c)}</b></td><td>${x.pre!=null?AR(x.pre)+OF:"—"}</td><td>${x.post!=null?AR(x.post)+OF:"—"}</td><td>${esc(x.role||"—")}</td><td>${x.sat?FACE[x.sat]:"—"}</td></tr>`;}).join("")}</table></div>
       <h4>😊 مقياس الرضا</h4>
       ${sats.length?`<p class="small">عدد الردود: ${AR(sats.length)} · راضية أو راضية جدًا: <b>${AR(satPos)}٪</b></p>
       <table class="tbl">${[5,4,3,2,1].map(k=>`<tr><td>${FACE[k]} ${FL[k]}</td><td><b>${AR(dist[k-1])}</b></td></tr>`).join("")}</table>`:`<p class="small">لا توجد ردود رضا بعد.</p>`}
