@@ -255,15 +255,17 @@ function myBoard(){
   </div>
   <div class="acts"><a class="btn ghost" href="#/board">ترتيب كل الفصول وشاراتي</a></div>`;
 }
+function optOrder(q,sh){ const idx=q.o.map((_,j)=>j); if(!sh) return idx; const last=idx.filter(j=>q.o[j]==="لا أعرف"), rest=idx.filter(j=>q.o[j]!=="لا أعرف");
+  for(let k=rest.length-1;k>0;k--){ const r=Math.floor(Math.random()*(k+1)); [rest[k],rest[r]]=[rest[r],rest[k]]; } return rest.concat(last); }
 function testForm(kind, e){
   const Q=QUESTIONS[e.id]; const qs=Q[kind]; const isPost=kind==="post";
   return `<form data-form="${kind}" class="test inline">
       <input type="hidden" name="savedcode" value="${esc(savedCode())}">
       <div class="prog"><div class="bar" data-bar></div></div>
       ${qs.map((q,i)=>`<div class="q" data-q="${i}">
-        <div class="qn">سؤال ${AR(i+1)} من ٥</div>
+        <div class="qn">سؤال ${AR(i+1)} من ${AR(qs.length)}</div>
         <p class="qt">${esc(q.q)}</p>
-        <div class="opts">${q.o.map((o,j)=>`<label class="opt"><input type="radio" name="q${i}" value="${j}" required><span>${esc(o)}</span></label>`).join("")}</div>
+        <div class="opts">${optOrder(q,Q.shuffle).map(j=>`<label class="opt"><input type="radio" name="q${i}" value="${j}" required><span>${esc(q.o[j])}</span></label>`).join("")}</div>
       </div>`).join("")}
       ${isPost?`
       <h3 class="part">✍️ ماذا تعلّمتِ؟</h3>
