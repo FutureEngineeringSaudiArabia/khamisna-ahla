@@ -170,7 +170,7 @@ function homeKpis(done){
     ["✅","فعالية منفّذة",AR(done)],
     ["🙋‍♀️","مشاركة طالبة",sum("participants")?AR(sum("participants")):null],
     ["👑","أدوار قيادية",sum("participants")&&sum("leaders")?AR(Math.round(sum("leaders")/sum("participants")*100))+"٪":null],
-    ["🧠","مكسب التعلّم",P.gain&&P.gain.v!=null?AR(P.gain.v.toFixed(2)):null],
+    ["🧠","التعلّم التأمّلي",P.expressed&&P.expressed.v!=null?AR(Math.round(P.expressed.v))+"٪":null],
     ["😍","رضا الطالبات",pc(P.satS)],
     ["👨‍👩‍👧","رضا أولياء الأمور",pc(P.satP)],
   ];
@@ -489,7 +489,7 @@ function analyze(resp){
     teach.forEach(r=>{ (r.payload.talents||[]).forEach(x=>talentFields.add(x)); talentCount += +r.payload.talentCount||0; });
     out[e.id] = {
       nPre:Object.keys(pre).length, nPost:Object.keys(post).length, nMatched:matched.length,
-      preMean:mean(matched.map(c=>pre[c])), postMean:mean(matched.map(c=>post[c])), g:mean(gs), nG:gs.length,
+      preMean:mean(matched.map(c=>pre[c])), postMean:mean(matched.map(c=>post[c])), g:mean(gs), nG:gs.length, ceil:pct(matched.filter(c=>pre[c]>=100).length, matched.length),
       written:written.length, classified:classified.length, expressed:pct(classified.filter(x=>x==="عميق"||x==="محدد").length, classified.length),
       teacherN:teach.length, skills:pct(skC,sk), values:pct(vaC,va), skillsClear:[...skillsClear],
       parentN:par.length, parentObsN:parObs.length, parentPos:pct(parPos.length,parObs.length),
@@ -513,7 +513,9 @@ function overall(A){
   // تجميع على مستوى الفصل للمؤشرات
   const ids = Object.keys(A); const m={};
   const wavg = (key, nkey) => { let s=0,n=0; ids.forEach(i=>{ if(A[i][key]!=null){ s+=A[i][key]*(A[i][nkey]||1); n+=(A[i][nkey]||1);} }); return n? {v:s/n, n} : null; };
-  m.gain = wavg("g","nG");
+  { const pm=wavg("preMean","nMatched"), po=wavg("postMean","nMatched"), ce=wavg("ceil","nMatched"), g=wavg("g","nG");
+    if(pm && ce && ce.v>=50) m.gain={ceiling:true, v:null, n:pm.n, pre:pm.v, post:po?po.v:null, ceil:ce.v};
+    else m.gain = g ? Object.assign(g,{pre:pm&&pm.v, post:po&&po.v}) : null; }
   m.expressed = wavg("expressed","classified");
   m.skills = wavg("skills","teacherN");
   m.values = wavg("values","teacherN");
@@ -537,7 +539,7 @@ function satPanel(a){
 function eventResultsBlock(id){
   const e=evById(id), t=track(e.track), a=publishedFor(id), r=S.records[id]||{};
   const n = x => x==null?null:AR(Math.round(x*10)/10);
-  const g = a&&a.g!=null ? AR(a.g.toFixed(2)) : null;
+  const g = a&&a.ceil!=null&&a.ceil>=50 ? `<span class="ceil">⚠️ لا يُقاس: ${AR(Math.round(a.ceil))}٪ نلن الدرجة الكاملة في القبلي</span>` : (a&&a.g!=null ? AR(a.g.toFixed(2)) : null);
   return `<div class="box hl" style="--c:${t.c}">
     <h3>📊 نتائج ${esc(t.name)} المجمّعة</h3>
     ${!a?`<p class="pending big">⏳ بانتظار البيانات</p>`:""}
@@ -570,7 +572,7 @@ function vImpact(){
   const M = S.impact || {};
   const n1 = v => AR(Math.round(v*10)/10);
   const auto = {
-    gain: P.gain?{v:AR(P.gain.v.toFixed(2)),n:P.gain.n}:null,
+    gain: P.gain?(P.gain.ceiling?{v:`<span class="ceil">⚠️ لا يُقاس المكسب: ${AR(Math.round(P.gain.ceil))}٪ من الطالبات نلن الدرجة الكاملة في القبلي (اختبار سهل)<br><small>متوسط القبلي ${AR(Math.round(P.gain.pre))}٪ · البعدي ${AR(Math.round(P.gain.post))}٪</small></span>`,n:P.gain.n}:{v:AR(P.gain.v.toFixed(2)),n:P.gain.n}):null,
     expressed: P.expressed?{v:n1(P.expressed.v)+"٪",n:P.expressed.n}:null,
     skills: P.skills?{v:n1(P.skills.v)+"٪",n:P.skills.n}:null,
     values: P.values?{v:n1(P.values.v)+"٪",n:P.values.n}:null,
@@ -938,7 +940,7 @@ async function exportXlsx(){
     "ماذا حدث":e.summary||"", "إجراء التحسين":r.improvement||"" }; });
   // ٢. المؤشرات
   const recs=Object.values(S.records), sum=k=>recs.reduce((x,r)=>x+(+r[k]||0),0);
-  const auto={gain:O.gain&&Math.round(O.gain.v*100)/100, expressed:O.expressed&&r1(O.expressed.v), skills:O.skills&&r1(O.skills.v), values:O.values&&r1(O.values.v), parents:O.parents&&r1(O.parents.v), skillvar:O.skillvar&&O.skillvar.v, talents:sum("talents")||(O.talents&&O.talents.v)||null,
+  const auto={gain:O.gain&&(O.gain.ceiling?"لا يُقاس (أثر السقف)":Math.round(O.gain.v*100)/100), expressed:O.expressed&&r1(O.expressed.v), skills:O.skills&&r1(O.skills.v), values:O.values&&r1(O.values.v), parents:O.parents&&r1(O.parents.v), skillvar:O.skillvar&&O.skillvar.v, talents:sum("talents")||(O.talents&&O.talents.v)||null,
     leaders: sum("participants")&&sum("leaders") ? r1(sum("leaders")/sum("participants")*100) : null,
     ideas: S.events.filter(e=>e.track==="ours"&&e.status==="منفّذة").length||null,
     satis: [O.satS,O.satT,O.satP].some(Boolean) ? ["الطالبات","المعلمات","أولياء الأمور"].map((k,i)=>{const x=[O.satS,O.satT,O.satP][i]; return k+": "+(x?r1(x.v)+"٪":"—");}).join(" · ") : null };
