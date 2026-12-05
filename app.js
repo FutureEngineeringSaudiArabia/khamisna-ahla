@@ -299,7 +299,7 @@ function vSEvent(){
     <div class="mycodeline">${codePicker()}</div>
     ${step(1,"الاختبار القبلي <small>· ٥ أسئلة قبل الفعالية</small>", pre, Q?testForm("pre",e):`<p class="pending">⏳ الأسئلة لم تُضف بعد</p>`, "✅ أرسلتِ الاختبار القبلي. أحسنتِ!")}
     ${step(2,"سجّلي دورك", role, `<form data-form="role"><input type="hidden" name="savedcode" value="${esc(savedCode())}"><div class="chips">${roles.map(r=>`<label class="pill"><input type="radio" name="role" value="${r}" required><span>${r}</span></label>`).join("")}</div><button class="btn">سجّلي دورك</button></form>`, `✅ سجّلتِ دورك: <b>${esc(role||"")}</b>`)}
-    ${step(3,"الاختبار البعدي وماذا تعلّمتِ وقياس الرضا", post, e.status!=="منفّذة"?`<p class="pending">🔒 يُفتح بعد تنفيذ الفعالية</p>`:(Q?testForm("post",e):""), `✅ أرسلتِ البعدي ورأيك. نتيجتك: <b>${esc(post||"")}</b>`)}
+    ${step(3,"الاختبار البعدي وماذا تعلّمتِ وقياس الرضا", post, (e.status!=="منفّذة" && !(e.iso && e.iso < new Date(Date.now()+3*3600e3).toISOString().slice(0,10)))?`<p class="pending">🔒 يُفتح بعد تنفيذ الفعالية</p>`:(Q?testForm("post",e):""), `✅ أرسلتِ البعدي ورأيك. نتيجتك: <b>${esc(post||"")}</b>`)}
     <div class="stepbox opt"><span class="sn">💡</span><div class="sb"><h3>قدّمي فكرة لخميس قادم <small>(اختياري)</small></h3>
       <form data-form="idea"><input type="hidden" name="savedcode" value="${esc(savedCode())}"><textarea name="idea" rows="2" maxlength="300" required placeholder="مثال: خميس ألعاب ذهنية بين الفصول"></textarea><button class="btn ghost">أرسلي الفكرة</button></form>
       <p class="small">قد تُختار فكرتك «فكرة الشهر» وتنفّذينها مع فريقك.</p></div></div>
