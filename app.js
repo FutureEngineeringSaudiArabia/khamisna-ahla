@@ -281,7 +281,10 @@ function testForm(kind, e){
 }
 function vSEvent(){
   if(!savedCode()){ location.hash="#/s"; return ""; }
-  const e=evById(currentEventId()), t=track(e.track), L=S.links[e.id]||{}, Q=QUESTIONS[e.id];
+  const e=evById(currentEventId());
+  if(!e){ location.hash="#/s"; return ""; }
+  const t=track(e.track)||{ic:"📅",name:""}, L=(S.links||{})[e.id]||{}, Q=QUESTIONS[e.id];
+  if(!Q) return `<section class="wrap page">${back("#/s","كل الخميسات")}<div class="box"><h3>🔄 حدّثي الصفحة</h3><p>عندكِ نسخة قديمة من الموقع. اضغطي الزر لتظهر لكِ أسئلة هذا الخميس.</p><button class="btn hot big" onclick="location.replace(location.pathname+'?v='+Date.now()+'#/s')">تحديث الموقع</button></div></section>`;
   const roles = ["قائدة الخميس","عضوة في فريق الخميس","مقدّمة أو مُلقية","مصممة أو راسمة","منظّمة أركان أو مسابقة","موثّقة بالصور","مشاركة أو زائرة"];
   const pre=isDone("pre",e.id), role=isDone("role",e.id), post=isDone("post",e.id);
   const step=(n,title,done,body,doneMsg)=>`<div class="stepbox ${done?"ok":""}"><span class="sn">${done?"✓":AR(n)}</span><div class="sb"><h3>${title}</h3>${done?`<p class="donemsg">${doneMsg}</p>`:body}</div></div>`;
