@@ -169,7 +169,7 @@ function homeKpis(done){
   const K=[
     ["✅","فعالية منفّذة",AR(done)],
     ["🙋‍♀️","مشاركة طالبة",sum("participants")?AR(sum("participants")):null],
-    ["👑","أدوار قيادية",sum("participants")&&sum("leaders")?AR(Math.round(sum("leaders")/sum("participants")*100))+"٪":null],
+    ["👑","أدوار قيادية",sum("participants")&&sum("leaders")?AR(Math.round(sum("leaders")/Math.min(sum("participants"),CONFIG.totalStudents||1e9)*100))+"٪":null],
     ["🧠","التعلّم التأمّلي",P.expressed&&P.expressed.v!=null?AR(Math.round(P.expressed.v))+"٪":null],
     ["😍","رضا الطالبات",pc(P.satS)],
     ["👨‍👩‍👧","رضا أولياء الأمور",pc(P.satP)],
@@ -587,7 +587,7 @@ function vImpact(){
     satis: (P.satS||P.satT||P.satP)?{v:[["الطالبات",P.satS],["المعلمات",P.satT],["أولياء الأمور",P.satP]].map(([k,x])=>k+": "+(x?n1(x.v)+"٪":"⏳")).join(" · "), n:[P.satS,P.satT,P.satP].reduce((a,x)=>a+(x?x.n:0),0)}:null
   };
   const recs=Object.values(S.records); const sum=k=>recs.reduce((x,r)=>x+(+r[k]||0),0);
-  if(sum("participants")&&sum("leaders")) auto.leaders={v:n1(sum("leaders")/sum("participants")*100)+"٪", n:sum("participants")};
+  if(sum("participants")&&sum("leaders")){ const den=Math.min(sum("participants"),CONFIG.totalStudents||1e9); auto.leaders={v:n1(sum("leaders")/den*100)+"٪", n:den}; }
   const oursDone=S.events.filter(e=>e.track==="ours"&&e.status==="منفّذة").length; if(oursDone) auto.ideas={v:AR(oursDone)+" فعالية",n:oursDone};
   if(!auto.talents && sum("talents")) auto.talents={v:AR(sum("talents"))+" موهبة", n:recs.length};
   // التنوع يُحسب من الفعاليات المنفّذة
@@ -947,7 +947,7 @@ async function exportXlsx(){
   // ٢. المؤشرات
   const recs=Object.values(S.records), sum=k=>recs.reduce((x,r)=>x+(+r[k]||0),0);
   const auto={gain:O.gain&&(O.gain.ceiling?"لا يُقاس (أثر السقف)":Math.round(O.gain.v*100)/100), expressed:O.expressed&&r1(O.expressed.v), skills:O.skills&&r1(O.skills.v), values:O.values&&r1(O.values.v), parents:O.parents&&r1(O.parents.v), skillvar:O.skillvar&&O.skillvar.v, talents:sum("talents")||(O.talents&&O.talents.v)||null,
-    leaders: sum("participants")&&sum("leaders") ? r1(sum("leaders")/sum("participants")*100) : null,
+    leaders: sum("participants")&&sum("leaders") ? r1(sum("leaders")/Math.min(sum("participants"),CONFIG.totalStudents||1e9)*100) : null,
     ideas: S.events.filter(e=>e.track==="ours"&&e.status==="منفّذة").length||null,
     satis: [O.satS,O.satT,O.satP].some(Boolean) ? ["الطالبات","المعلمات","أولياء الأمور"].map((k,i)=>{const x=[O.satS,O.satT,O.satP][i]; return k+": "+(x?r1(x.v)+"٪":"—");}).join(" · ") : null };
   const months={}; S.events.filter(e=>e.status==="منفّذة").forEach(e=>{const k=e.iso.slice(0,7);(months[k]=months[k]||new Set()).add(e.track);});
