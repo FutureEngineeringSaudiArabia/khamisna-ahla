@@ -680,7 +680,8 @@ function vOpinion(){
       <div class="chips">${roles.map(r=>`<label class="pill"><input type="radio" name="role" value="${r}" required><span>${r}</span></label>`).join("")}</div>
       <div class="satbox"><h3>😍 قياس الرضا</h3><p class="qt">ما مدى رضاكم عن هذه الفعالية؟</p>${facesInput("sat").replace(/راضية/g,"راضٍ")}</div>
       <label>رأيكم أو اقتراحكم<textarea name="note" rows="3" maxlength="500" required placeholder="ما الذي أعجبكم؟ وما الذي تقترحونه؟"></textarea></label>
-      <label>الاسم (اختياري)<input name="who" maxlength="80"></label>
+      <label>الاسم (اختياري)<input name="who" maxlength="50"></label>
+      <label>الجهة (اختياري)<input name="org" maxlength="60"></label>
       <button class="btn hot big">إرسال الرأي</button>
     </form>`}
   </section>`;
@@ -1160,7 +1161,7 @@ document.addEventListener("submit", async ev=>{
       await STORE.submit(kind,eid,{code, role:fd.get("role"), idea:fd.get("idea")}); toast(kind==="role"?"سُجّل دورك 👑":"وصلت فكرتك 💡"); confetti(); render(); }
     else if(kind==="teacher"){ const Q=QUESTIONS[eid]||{teacherInd:["المشاركة","التعاون","التواصل","الاحترام"]}; const p={cls:fd.get("cls"),teacher:fd.get("teacher"),example:fd.get("example"),improve:fd.get("improve"),sat:fd.get("sat"),talents:fd.getAll("talents"),talentCount:fd.get("talentCount")}; Q.teacherInd.forEach((x,i)=>p["ind"+i]=fd.get("ind"+i));
       const w=await STORE.submit("teacher",eid,p); toast("شكرًا لكِ! وصلت بطاقة "+p.cls+(w==="local"?" (على هذا الجهاز)":"")); f.reset(); }
-    else if(kind==="community"){ await STORE.submit("community",eid,{role:fd.get("role"),sat:fd.get("sat"),note:fd.get("note"),who:fd.get("who"),pub:"1"}); KV.set("kh2_done_community_"+eid,"1"); toast("شكرًا لكم 🌷 وصل رأيكم"); confetti(); render(); return; }
+    else if(kind==="community"){ await STORE.submit("community",eid,{role:fd.get("role"),sat:fd.get("sat"),note:fd.get("note"),who:[String(fd.get("who")||"").trim(),String(fd.get("org")||"").trim()].filter(Boolean).join(" – "),pub:"1"}); KV.set("kh2_done_community_"+eid,"1"); toast("شكرًا لكم 🌷 وصل رأيكم"); confetti(); render(); return; }
     else if(kind==="parent"){ if(KV.get("kh2_done_parent")) throw new Error("أرسلتم رأيكم من قبل"); const w=await STORE.submit("parent","initiative",{cls:fd.get("cls"),obs:fd.getAll("obs"),support:fd.get("support"),sat:fd.get("sat"),note:fd.get("note")}); KV.set("kh2_done_parent","1"); toast("شكرًا لمشاركتكم 🌷"+(w==="local"?" (على هذا الجهاز)":"")); confetti(); render(); return; }
     else if(kind==="badges"){ const code=readCode(f); if(!code) throw new Error("أكملي رمزك"); const b=S.badges[code]||[]; const box=document.querySelector("[data-badges]");
       box.innerHTML = b.length? `<div class="mybadges">${b.map(k=>{const x=BADGES.find(y=>y.k===k)||{e:"🏅"};return `<div class="mb"><span>${x.e}</span><b>${k}</b></div>`}).join("")}</div>` : `<p class="pending">لا شارات بعد لهذا الرمز — شاركي في الخميس القادم لتحصلي على أولى شاراتك ✨</p>`; if(b.length) confetti(); }
