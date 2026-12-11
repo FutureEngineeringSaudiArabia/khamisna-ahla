@@ -189,7 +189,7 @@ function buildQuotes(resp){
   const tname=id=>{const e=evById(id); return e?(track(e.track)||{}).name||e.title:"";};
   resp.forEach(r=>{ const p=r.payload||{};
     if(r.kind==="parent" && String(p.note||"").trim().length>=5) out.push({id:r.ts,src:"parent",text:String(p.note).trim().slice(0,300),who:"ولي أمر طالبة"+(p.cls?" من "+p.cls:"")});
-    if(r.kind==="community" && String(p.note||"").trim().length>=5) out.push({id:r.ts,src:"community",text:String(p.note).trim().slice(0,300),who:(p.role||"من المجتمع")+" · "+tname(r.event_id)});
+    if(r.kind==="community" && String(p.note||"").trim().length>=5) out.push({id:r.ts,src:"community",text:String(p.note).trim().slice(0,300),who:((p.role&&p.role!=="غير ذلك")?p.role:"من المجتمع")+" · "+tname(r.event_id)});
     if(r.kind==="post") ["deep","spec"].forEach(k=>{ const t=String(p[k]||"").trim(); if(t.length>=15) out.push({id:r.ts+"|"+k,src:"student",text:t.slice(0,300),who:"طالبة من "+String(p.code||"").split("-")[0]+" · "+tname(r.event_id)}); });
   });
   return out.filter(q=>!hid.has(q.id)).sort((a,b)=>a.id<b.id?1:-1);
