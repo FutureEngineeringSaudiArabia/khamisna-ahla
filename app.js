@@ -680,7 +680,7 @@ function vOpinion(){
       <div class="chips">${roles.map(r=>`<label class="pill"><input type="radio" name="role" value="${r}" required><span>${r}</span></label>`).join("")}</div>
       <div class="satbox"><h3>😍 قياس الرضا</h3><p class="qt">ما مدى رضاكم عن هذه الفعالية؟</p>${facesInput("sat").replace(/راضية/g,"راضٍ")}</div>
       <label>رأيكم أو اقتراحكم<textarea name="note" rows="3" maxlength="500" required placeholder="ما الذي أعجبكم؟ وما الذي تقترحونه؟"></textarea></label>
-      <label>الاسم والجهة أو الصفة (اختياري)<input name="who" maxlength="80" placeholder="مثال: مشرفة تربوية – مكتب تعليم ينبع">${hint("ما تكتبونه هنا سيظهر مع رأيكم للزوار في صفحة المبادرة. اتركوه فارغًا إن لم ترغبوا في ذلك.")}</label>
+      <label>الاسم والجهة أو الصفة (اختياري)<input name="who" maxlength="80" placeholder="مثال: مشرفة تربوية – مكتب تعليم ينبع"></label>
       <button class="btn hot big">إرسال الرأي</button>
     </form>`}
   </section>`;
