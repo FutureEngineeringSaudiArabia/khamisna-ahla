@@ -184,12 +184,13 @@ function homeQuotes(){
     <div class="tabs qtabs">${tabs.map(([k,l])=>`<button class="tab ${k===quoteTab?"on":""}" data-act="qtab" data-v="${k}">${l}</button>`).join("")}</div>
     ${tabs.map(([k])=>{const L=Q.filter(q=>q.src===k); return `<div class="quotes ${L.length>9?"clip":""}" data-q="${k}" ${k===quoteTab?"":"hidden"}>${L.length?L.map(q=>`<blockquote class="quote"><p>«${esc(q.text)}»</p><cite>— ${esc(q.who)}</cite></blockquote>`).join(""):`<p class="small qempty">${k==="parent"?"ستظهر هنا آراء أولياء الأمور قريبًا.":k==="student"?"ستظهر هنا عبارات الطالبات قريبًا.":"ستظهر هنا آراء المجتمع قريبًا. شاركونا رأيكم من «معرض الخميسات»."}</p>`}${L.length>9?`<button class="btn ghost qmore" data-act="qmore">عرض الكل (${AR(L.length)})</button>`:""}</div>`;}).join("")}</div>`;
 }
+function commWho(ts,p){ const o=(S.whoLabel||{})[ts]; if(o) return o; if(p.pub && String(p.who||"").trim()) return String(p.who).trim().slice(0,80); return (p.role&&p.role!=="غير ذلك")?p.role:"من المجتمع"; }
 function buildQuotes(resp){
   const hid=new Set(S.hiddenQ||[]), out=[];
   const tname=id=>{const e=evById(id); return e?(track(e.track)||{}).name||e.title:"";};
   resp.forEach(r=>{ const p=r.payload||{};
     if(r.kind==="parent" && String(p.note||"").trim().length>=5) out.push({id:r.ts,src:"parent",text:String(p.note).trim().slice(0,300),who:"ولي أمر طالبة"+(p.cls?" من "+p.cls:"")});
-    if(r.kind==="community" && String(p.note||"").trim().length>=5) out.push({id:r.ts,src:"community",text:String(p.note).trim().slice(0,300),who:((p.role&&p.role!=="غير ذلك")?p.role:"من المجتمع")+" · "+tname(r.event_id)});
+    if(r.kind==="community" && String(p.note||"").trim().length>=5) out.push({id:r.ts,src:"community",text:String(p.note).trim().slice(0,300),who:commWho(r.ts,p)+" · "+tname(r.event_id)});
     if(r.kind==="post") ["deep","spec"].forEach(k=>{ const t=String(p[k]||"").trim(); if(t.length>=15 && (S.studentPick||[]).includes(r.ts+"|"+k)) out.push({id:r.ts+"|"+k,src:"student",text:t.slice(0,300),who:"طالبة من "+String(p.code||"").split("-")[0]+" · "+tname(r.event_id)}); });
   });
   return out.filter(q=>!hid.has(q.id)).sort((a,b)=>a.id<b.id?1:-1);
@@ -201,7 +202,7 @@ async function liveNotes(){
   const tname=id=>{const e=evById(id); return e?(track(e.track)||{}).name||e.title:"";};
   const L=rows.map(r=>typeof r==="string"?JSON.parse(r):r).filter(r=>!hid.has(r.ts)).map(r=>r.kind==="parent"
     ?{id:r.ts,src:"parent",text:r.note,who:"ولي أمر طالبة"+(r.cls?" من "+r.cls:"")}
-    :{id:r.ts,src:"community",text:r.note,who:((r.role&&r.role!=="غير ذلك")?r.role:"من المجتمع")+" · "+tname(r.event_id)});
+    :{id:r.ts,src:"community",text:r.note,who:commWho(r.ts,r)+" · "+tname(r.event_id)});
   S.quotes=(S.quotes||[]).filter(q=>q.src==="student").concat(L);
   const box=document.querySelector(".qwrap"); if(box) box.outerHTML=homeQuotes();
 }
@@ -679,7 +680,7 @@ function vOpinion(){
       <div class="chips">${roles.map(r=>`<label class="pill"><input type="radio" name="role" value="${r}" required><span>${r}</span></label>`).join("")}</div>
       <div class="satbox"><h3>😍 قياس الرضا</h3><p class="qt">ما مدى رضاكم عن هذه الفعالية؟</p>${facesInput("sat").replace(/راضية/g,"راضٍ")}</div>
       <label>رأيكم أو اقتراحكم<textarea name="note" rows="3" maxlength="500" required placeholder="ما الذي أعجبكم؟ وما الذي تقترحونه؟"></textarea></label>
-      <label>الاسم أو الجهة (اختياري)<input name="who" maxlength="80"></label>
+      <label>الاسم والجهة أو الصفة (اختياري)<input name="who" maxlength="80" placeholder="مثال: مشرفة تربوية – مكتب تعليم ينبع">${hint("ما تكتبونه هنا سيظهر مع رأيكم للزوار في صفحة المبادرة. اتركوه فارغًا إن لم ترغبوا في ذلك.")}</label>
       <button class="btn hot big">إرسال الرأي</button>
     </form>`}
   </section>`;
@@ -1159,7 +1160,7 @@ document.addEventListener("submit", async ev=>{
       await STORE.submit(kind,eid,{code, role:fd.get("role"), idea:fd.get("idea")}); toast(kind==="role"?"سُجّل دورك 👑":"وصلت فكرتك 💡"); confetti(); render(); }
     else if(kind==="teacher"){ const Q=QUESTIONS[eid]||{teacherInd:["المشاركة","التعاون","التواصل","الاحترام"]}; const p={cls:fd.get("cls"),teacher:fd.get("teacher"),example:fd.get("example"),improve:fd.get("improve"),sat:fd.get("sat"),talents:fd.getAll("talents"),talentCount:fd.get("talentCount")}; Q.teacherInd.forEach((x,i)=>p["ind"+i]=fd.get("ind"+i));
       const w=await STORE.submit("teacher",eid,p); toast("شكرًا لكِ! وصلت بطاقة "+p.cls+(w==="local"?" (على هذا الجهاز)":"")); f.reset(); }
-    else if(kind==="community"){ await STORE.submit("community",eid,{role:fd.get("role"),sat:fd.get("sat"),note:fd.get("note"),who:fd.get("who")}); KV.set("kh2_done_community_"+eid,"1"); toast("شكرًا لكم 🌷 وصل رأيكم"); confetti(); render(); return; }
+    else if(kind==="community"){ await STORE.submit("community",eid,{role:fd.get("role"),sat:fd.get("sat"),note:fd.get("note"),who:fd.get("who"),pub:"1"}); KV.set("kh2_done_community_"+eid,"1"); toast("شكرًا لكم 🌷 وصل رأيكم"); confetti(); render(); return; }
     else if(kind==="parent"){ if(KV.get("kh2_done_parent")) throw new Error("أرسلتم رأيكم من قبل"); const w=await STORE.submit("parent","initiative",{cls:fd.get("cls"),obs:fd.getAll("obs"),support:fd.get("support"),sat:fd.get("sat"),note:fd.get("note")}); KV.set("kh2_done_parent","1"); toast("شكرًا لمشاركتكم 🌷"+(w==="local"?" (على هذا الجهاز)":"")); confetti(); render(); return; }
     else if(kind==="badges"){ const code=readCode(f); if(!code) throw new Error("أكملي رمزك"); const b=S.badges[code]||[]; const box=document.querySelector("[data-badges]");
       box.innerHTML = b.length? `<div class="mybadges">${b.map(k=>{const x=BADGES.find(y=>y.k===k)||{e:"🏅"};return `<div class="mb"><span>${x.e}</span><b>${k}</b></div>`}).join("")}</div>` : `<p class="pending">لا شارات بعد لهذا الرمز — شاركي في الخميس القادم لتحصلي على أولى شاراتك ✨</p>`; if(b.length) confetti(); }

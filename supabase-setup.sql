@@ -140,7 +140,8 @@ language sql security definer set search_path = public as $$
     'kind', case when kind='parent' then 'parent' else 'community' end,
     'event_id', event_id, 'ts', ts,
     'note', left(payload->>'note', 300),
-    'role', payload->>'role', 'cls', payload->>'cls')
+    'role', payload->>'role', 'cls', payload->>'cls',
+    'pub', payload->>'pub', 'who', case when payload->>'pub'='1' then left(payload->>'who',80) end)
   from responses
   where (kind='parent' or (kind='idea' and payload->>'src'='community'))
     and length(coalesce(trim(payload->>'note'),'')) >= 5
