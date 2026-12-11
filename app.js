@@ -681,7 +681,7 @@ function vOpinion(){
       <div class="satbox"><h3>😍 قياس الرضا</h3><p class="qt">ما مدى رضاكم عن هذه الفعالية؟</p>${facesInput("sat").replace(/راضية/g,"راضٍ")}</div>
       <label>رأيكم أو اقتراحكم<textarea name="note" rows="3" maxlength="500" required placeholder="ما الذي أعجبكم؟ وما الذي تقترحونه؟"></textarea></label>
       <label>الاسم (اختياري)<input name="who" maxlength="50"></label>
-      <label>الجهة (اختياري)<input name="org" maxlength="60"></label>
+      <label>الجهة<input name="org" maxlength="60" required></label>
       <button class="btn hot big">إرسال الرأي</button>
     </form>`}
   </section>`;
