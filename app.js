@@ -125,6 +125,7 @@ function vHome(){
 
   <section class="wrap">
     ${homeKpis(done)}
+    ${homeQuotes()}
     ${secT("مرحبًا بكنّ في خميسنا أحلى")}
     <p class="intro">«خميسنا أحلى» مبادرة مدرسية ممتدة في ${esc(CONFIG.school)} خلال ${esc(CONFIG.term)}، تجعل يوم الخميس مساحة للتعلّم والمتعة، وتمنح طالبات المرحلتين المتوسطة والثانوية دورًا حقيقيًا في <b>اقتراح الفعاليات واختيارها والتخطيط لها وتنظيمها وتقديمها وتوثيقها</b>.</p>
     <div class="vm">
@@ -151,7 +152,6 @@ function vHome(){
       <a class="portal p3" href="#/p">${icon("home","pic")}<b>أولياء الأمور</b><small>تعرّفوا على الفعاليات، وكيف تدعمون مشاركة بناتكم، وشاركونا ما لاحظتموه بعدها.</small><span class="go">ادخلوا ${icon("arrow")}</span></a>
       <a class="portal p4" href="#/team">${icon("lock","pic")}<b>فريق المبادرة · لوحة التحكم</b><small>دخول برقم سري لإدارة الفعاليات ومراجعة نتائج التقويم والشواهد وتصديرها.</small><span class="go">دخول ${icon("arrow")}</span></a>
     </div>
-    ${homeQuotes()}
     <a class="commband" href="#/evidence">${icon("users","gi")}<span><b>معرض الخميسات · شاركونا رأيكم</b><small>للمجتمع وزوار المدرسة: شاهدوا ما حدث في كل خميس، وشاركونا رأيكم.</small></span><span class="go">ادخلوا ${icon("arrow")}</span></a>
     <div class="quick">
       <a class="qcard" href="#/board">${icon("trophy","gi")}<b>النقاط والشارات</b><small>ترتيب الفصول وشاراتك.</small><span class="lnk">افتحي ${icon("arrow")}</span></a>
@@ -168,7 +168,7 @@ function homeKpis(done){
   const pc=x=>x&&x.v!=null?AR(Math.round(x.v))+"٪":null;
   const K=[
     ["✅","فعالية منفّذة",AR(done)],
-    ["🙋‍♀️","مشاركة طالبة",sum("participants")?AR(sum("participants")):null],
+    ["🙋‍♀️","مشاركة في الفعاليات",sum("participants")?AR(sum("participants")):null],
     ["👑","أدوار قيادية",sum("participants")&&sum("leaders")?AR(Math.round(sum("leaders")/Math.min(sum("participants"),CONFIG.totalStudents||1e9)*100))+"٪":null],
     ["🧠","التعلّم التأمّلي",P.expressed&&P.expressed.v!=null?AR(Math.round(P.expressed.v))+"٪":null],
     ["😍","رضا الطالبات",pc(P.satS)],
