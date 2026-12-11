@@ -179,7 +179,7 @@ function homeKpis(done){
 }
 let quoteTab="community";
 function homeQuotes(){
-  const Q=(S.quotes||[]); const tabs=[["community","🌍 المجتمع الخارجي"],["parent","👨‍👩‍👧 أولياء الأمور"],["student","🎒 الطالبات"]];
+  const Q=(S.quotes||[]); const tabs=[["community","🌍 المجتمع الخارجي"],["parent","👨‍👩‍👧 أولياء الأمور"],["student","🎒 صوت الطالبة"]];
   return `<div class="qwrap">${secT("💬 ماذا قالوا عن المبادرة؟")}
     <div class="tabs qtabs">${tabs.map(([k,l])=>`<button class="tab ${k===quoteTab?"on":""}" data-act="qtab" data-v="${k}">${l}</button>`).join("")}</div>
     ${tabs.map(([k])=>{const L=Q.filter(q=>q.src===k); return `<div class="quotes ${L.length>9?"clip":""}" data-q="${k}" ${k===quoteTab?"":"hidden"}>${L.length?L.map(q=>`<blockquote class="quote"><p>«${esc(q.text)}»</p><cite>— ${esc(q.who)}</cite></blockquote>`).join(""):`<p class="small qempty">${k==="parent"?"ستظهر هنا آراء أولياء الأمور قريبًا.":k==="student"?"ستظهر هنا عبارات الطالبات قريبًا.":"ستظهر هنا آراء المجتمع قريبًا. شاركونا رأيكم من «معرض الخميسات»."}</p>`}${L.length>9?`<button class="btn ghost qmore" data-act="qmore">عرض الكل (${AR(L.length)})</button>`:""}</div>`;}).join("")}</div>`;
