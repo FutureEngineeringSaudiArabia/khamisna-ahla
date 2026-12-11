@@ -101,6 +101,7 @@
       else { try{ a = JSON.parse(KV.get(LS_RESP))||[]; }catch(e){ a = []; } }
       return a.map(r => (r.kind==="idea" && r.payload && r.payload.src==="community") ? Object.assign({}, r, {kind:"community"}) : r);
     },
+    async publicNotes(){ if(!shared) return null; try{ return await sb("rpc/public_notes",{method:"POST",body:{}}); }catch(e){ return null; } },
     async checkAccess(g, code, localHash){
       if(shared){ return (await sb("rpc/check_access",{method:"POST",body:{p_group:g,p_code:await normDigits(code)}}))===true; }
       return (await sha(code))===localHash;

@@ -132,3 +132,18 @@ end $$;
 
 grant execute on function admin_upload_report(text,text,text,text), admin_delete_report(text,text) to anon;
 select 'reports ready' as status;
+
+-- آراء أولياء الأمور والمجتمع تظهر للزوار مباشرة (النص فقط، دون رموز الطالبات)
+create or replace function public_notes() returns setof json
+language sql security definer set search_path = public as $$
+  select json_build_object(
+    'kind', case when kind='parent' then 'parent' else 'community' end,
+    'event_id', event_id, 'ts', ts,
+    'note', left(payload->>'note', 300),
+    'role', payload->>'role', 'cls', payload->>'cls')
+  from responses
+  where (kind='parent' or (kind='idea' and payload->>'src'='community'))
+    and length(coalesce(trim(payload->>'note'),'')) >= 5
+  order by ts desc limit 300
+$$;
+grant execute on function public_notes() to anon;

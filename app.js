@@ -177,12 +177,12 @@ function homeKpis(done){
   return `<div class="kpihome">${K.map(([i,l,v])=>`<div><span>${i}</span><b>${v!=null?v:'<em>⏳</em>'}</b><small>${l}</small></div>`).join("")}</div>
     <p class="kpinote">⏳ تعني: بانتظار البيانات · <a href="#/impact">كل المؤشرات في «بصمة الأثر» ←</a></p>`;
 }
-let quoteTab="student";
+let quoteTab="community";
 function homeQuotes(){
-  const Q=(S.quotes||[]); const tabs=[["student","🎒 الطالبات"],["parent","👨‍👩‍👧 أولياء الأمور"],["community","🌍 المجتمع الخارجي"]];
-  return `${secT("💬 ماذا قالوا عن المبادرة؟")}
+  const Q=(S.quotes||[]); const tabs=[["community","🌍 المجتمع الخارجي"],["parent","👨‍👩‍👧 أولياء الأمور"],["student","🎒 الطالبات"]];
+  return `<div class="qwrap">${secT("💬 ماذا قالوا عن المبادرة؟")}
     <div class="tabs qtabs">${tabs.map(([k,l])=>`<button class="tab ${k===quoteTab?"on":""}" data-act="qtab" data-v="${k}">${l}</button>`).join("")}</div>
-    ${tabs.map(([k])=>{const L=Q.filter(q=>q.src===k); return `<div class="quotes ${L.length>9?"clip":""}" data-q="${k}" ${k===quoteTab?"":"hidden"}>${L.length?L.map(q=>`<blockquote class="quote"><p>«${esc(q.text)}»</p><cite>— ${esc(q.who)}</cite></blockquote>`).join(""):`<p class="small qempty">${k==="parent"?"ستظهر هنا آراء أولياء الأمور قريبًا.":k==="student"?"ستظهر هنا عبارات الطالبات قريبًا.":"ستظهر هنا آراء المجتمع قريبًا. شاركونا رأيكم من «معرض الخميسات»."}</p>`}${L.length>9?`<button class="btn ghost qmore" data-act="qmore">عرض الكل (${AR(L.length)})</button>`:""}</div>`;}).join("")}`;
+    ${tabs.map(([k])=>{const L=Q.filter(q=>q.src===k); return `<div class="quotes ${L.length>9?"clip":""}" data-q="${k}" ${k===quoteTab?"":"hidden"}>${L.length?L.map(q=>`<blockquote class="quote"><p>«${esc(q.text)}»</p><cite>— ${esc(q.who)}</cite></blockquote>`).join(""):`<p class="small qempty">${k==="parent"?"ستظهر هنا آراء أولياء الأمور قريبًا.":k==="student"?"ستظهر هنا عبارات الطالبات قريبًا.":"ستظهر هنا آراء المجتمع قريبًا. شاركونا رأيكم من «معرض الخميسات»."}</p>`}${L.length>9?`<button class="btn ghost qmore" data-act="qmore">عرض الكل (${AR(L.length)})</button>`:""}</div>`;}).join("")}</div>`;
 }
 function buildQuotes(resp){
   const hid=new Set(S.hiddenQ||[]), out=[];
@@ -190,11 +190,24 @@ function buildQuotes(resp){
   resp.forEach(r=>{ const p=r.payload||{};
     if(r.kind==="parent" && String(p.note||"").trim().length>=5) out.push({id:r.ts,src:"parent",text:String(p.note).trim().slice(0,300),who:"ولي أمر طالبة"+(p.cls?" من "+p.cls:"")});
     if(r.kind==="community" && String(p.note||"").trim().length>=5) out.push({id:r.ts,src:"community",text:String(p.note).trim().slice(0,300),who:((p.role&&p.role!=="غير ذلك")?p.role:"من المجتمع")+" · "+tname(r.event_id)});
-    if(r.kind==="post") ["deep","spec"].forEach(k=>{ const t=String(p[k]||"").trim(); if(t.length>=15) out.push({id:r.ts+"|"+k,src:"student",text:t.slice(0,300),who:"طالبة من "+String(p.code||"").split("-")[0]+" · "+tname(r.event_id)}); });
+    if(r.kind==="post") ["deep","spec"].forEach(k=>{ const t=String(p[k]||"").trim(); if(t.length>=15 && (S.studentPick||[]).includes(r.ts+"|"+k)) out.push({id:r.ts+"|"+k,src:"student",text:t.slice(0,300),who:"طالبة من "+String(p.code||"").split("-")[0]+" · "+tname(r.event_id)}); });
   });
   return out.filter(q=>!hid.has(q.id)).sort((a,b)=>a.id<b.id?1:-1);
 }
+/* آراء أولياء الأمور والمجتمع تُجلب مباشرة فتظهر فور إرسالها */
+async function liveNotes(){
+  const rows=await STORE.publicNotes(); if(!Array.isArray(rows)) return;
+  const hid=new Set(S.hiddenQ||[]);
+  const tname=id=>{const e=evById(id); return e?(track(e.track)||{}).name||e.title:"";};
+  const L=rows.map(r=>typeof r==="string"?JSON.parse(r):r).filter(r=>!hid.has(r.ts)).map(r=>r.kind==="parent"
+    ?{id:r.ts,src:"parent",text:r.note,who:"ولي أمر طالبة"+(r.cls?" من "+r.cls:"")}
+    :{id:r.ts,src:"community",text:r.note,who:((r.role&&r.role!=="غير ذلك")?r.role:"من المجتمع")+" · "+tname(r.event_id)});
+  S.quotes=(S.quotes||[]).filter(q=>q.src==="student").concat(L);
+  const box=document.querySelector(".qwrap"); if(box) box.outerHTML=homeQuotes();
+}
 function quoteBtn(r,src,k){
+  if(src==="student"){ const id=r.ts+"|"+k, on=(S.studentPick||[]).includes(id);
+    return `<button type="button" class="pill btnpill ${on?"on":""}" data-act="spick" data-id="${esc(id)}">${on?"✓ تظهر في «ماذا قالوا» · إخفاء":"⭐ اعرضيها في «ماذا قالوا»"}</button>`; }
   const id=k?r.ts+"|"+k:r.ts, hidden=(S.hiddenQ||[]).includes(id);
   return `<button type="button" class="pill btnpill ${hidden?"":"on"}" data-act="quote" data-id="${esc(id)}">${hidden?"↩️ مخفي من «ماذا قالوا» · إظهار":"✓ ظاهر في «ماذا قالوا» · إخفاء"}</button>`;
 }
@@ -1050,7 +1063,7 @@ async function render(){
   requestAnimationFrame(()=>app.classList.add("in"));
   document.querySelectorAll(".menu a").forEach(a=>a.classList.toggle("on", (a.dataset.r||"")===p.split("/")[0]));
   window.scrollTo({top:0, behavior:"instant"});
-  startCountdown();
+  startCountdown(); if(document.querySelector(".qwrap")) liveNotes();
   document.title = "خميسنا أحلى" + (p? " · " + (document.querySelector(".ptitle")||{textContent:""}).textContent : "");
 }
 async function loadResp(){ try{ RESP = await STORE.responses(); }catch(e){ RESP=[]; toast(e.message,false);} if(path()==="team") render(); }
@@ -1086,6 +1099,9 @@ document.addEventListener("click", async ev=>{
   else if(act==="help-open"){ document.body.insertAdjacentHTML("beforeend", helpModal()); }
   else if(act==="help-close" || (act==="help-bg")){ document.querySelector("[data-modal]")?.remove(); }
   else if(act==="qtab"){ quoteTab=el.dataset.v; document.querySelectorAll(".qtabs .tab").forEach(b=>b.classList.toggle("on",b.dataset.v===quoteTab)); document.querySelectorAll(".quotes").forEach(d=>d.hidden=d.dataset.q!==quoteTab); }
+  else if(act==="spick"){ const id=el.dataset.id; S.studentPick=S.studentPick||[]; const i=S.studentPick.indexOf(id);
+    if(i>=0) S.studentPick.splice(i,1); else S.studentPick.push(id);
+    if(RESP) S.quotes=buildQuotes(RESP); await persist(i>=0?"أُخفيت من «ماذا قالوا»":"ستظهر في «ماذا قالوا» ✦"); }
   else if(act==="qmore"){ const box=el.closest(".quotes"); box.classList.remove("clip"); el.remove(); }
   else if(act==="quote"){ const id=el.dataset.id; S.hiddenQ=S.hiddenQ||[]; const i=S.hiddenQ.indexOf(id);
     if(i>=0) S.hiddenQ.splice(i,1); else S.hiddenQ.push(id);
