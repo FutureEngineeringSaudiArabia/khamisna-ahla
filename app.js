@@ -177,16 +177,26 @@ function homeKpis(done){
   return `<div class="kpihome">${K.map(([i,l,v])=>`<div><span>${i}</span><b>${v!=null?v:'<em>⏳</em>'}</b><small>${l}</small></div>`).join("")}</div>
     <p class="kpinote">⏳ تعني: بانتظار البيانات · <a href="#/impact">كل المؤشرات في «بصمة الأثر» ←</a></p>`;
 }
-let quoteTab="parent";
+let quoteTab="student";
 function homeQuotes(){
-  const Q=(S.quotes||[]); const tabs=[["parent","👨‍👩‍👧 أولياء الأمور"],["community","🌍 المجتمع الخارجي"]];
+  const Q=(S.quotes||[]); const tabs=[["student","🎒 الطالبات"],["parent","👨‍👩‍👧 أولياء الأمور"],["community","🌍 المجتمع الخارجي"]];
   return `${secT("💬 ماذا قالوا عن المبادرة؟")}
     <div class="tabs qtabs">${tabs.map(([k,l])=>`<button class="tab ${k===quoteTab?"on":""}" data-act="qtab" data-v="${k}">${l}</button>`).join("")}</div>
-    ${tabs.map(([k])=>{const L=Q.filter(q=>q.src===k); return `<div class="quotes" data-q="${k}" ${k===quoteTab?"":"hidden"}>${L.length?L.map(q=>`<blockquote class="quote"><p>«${esc(q.text)}»</p><cite>— ${esc(q.who)}</cite></blockquote>`).join(""):`<p class="small qempty">${k==="parent"?"ستظهر هنا آراء أولياء الأمور قريبًا.":"ستظهر هنا آراء المجتمع قريبًا. شاركونا رأيكم من «معرض الخميسات»."}</p>`}</div>`;}).join("")}`;
+    ${tabs.map(([k])=>{const L=Q.filter(q=>q.src===k); return `<div class="quotes ${L.length>9?"clip":""}" data-q="${k}" ${k===quoteTab?"":"hidden"}>${L.length?L.map(q=>`<blockquote class="quote"><p>«${esc(q.text)}»</p><cite>— ${esc(q.who)}</cite></blockquote>`).join(""):`<p class="small qempty">${k==="parent"?"ستظهر هنا آراء أولياء الأمور قريبًا.":k==="student"?"ستظهر هنا عبارات الطالبات قريبًا.":"ستظهر هنا آراء المجتمع قريبًا. شاركونا رأيكم من «معرض الخميسات»."}</p>`}${L.length>9?`<button class="btn ghost qmore" data-act="qmore">عرض الكل (${AR(L.length)})</button>`:""}</div>`;}).join("")}`;
 }
-function quoteBtn(r,src){
-  const on=(S.quotes||[]).some(q=>q.id===r.ts);
-  return `<button type="button" class="pill btnpill ${on?"on":""}" data-act="quote" data-ts="${esc(r.ts)}" data-src="${src}">${on?"✓ معروض في الرئيسية · إخفاء":"⭐ اعرضيه في «ماذا قالوا»"}</button>`;
+function buildQuotes(resp){
+  const hid=new Set(S.hiddenQ||[]), out=[];
+  const tname=id=>{const e=evById(id); return e?(track(e.track)||{}).name||e.title:"";};
+  resp.forEach(r=>{ const p=r.payload||{};
+    if(r.kind==="parent" && String(p.note||"").trim().length>=5) out.push({id:r.ts,src:"parent",text:String(p.note).trim().slice(0,300),who:"ولي أمر طالبة"+(p.cls?" من "+p.cls:"")});
+    if(r.kind==="community" && String(p.note||"").trim().length>=5) out.push({id:r.ts,src:"community",text:String(p.note).trim().slice(0,300),who:(p.role||"من المجتمع")+" · "+tname(r.event_id)});
+    if(r.kind==="post") ["deep","spec"].forEach(k=>{ const t=String(p[k]||"").trim(); if(t.length>=15) out.push({id:r.ts+"|"+k,src:"student",text:t.slice(0,300),who:"طالبة من "+String(p.code||"").split("-")[0]+" · "+tname(r.event_id)}); });
+  });
+  return out.filter(q=>!hid.has(q.id)).sort((a,b)=>a.id<b.id?1:-1);
+}
+function quoteBtn(r,src,k){
+  const id=k?r.ts+"|"+k:r.ts, hidden=(S.hiddenQ||[]).includes(id);
+  return `<button type="button" class="pill btnpill ${hidden?"":"on"}" data-act="quote" data-id="${esc(id)}">${hidden?"↩️ مخفي من «ماذا قالوا» · إظهار":"✓ ظاهر في «ماذا قالوا» · إخفاء"}</button>`;
 }
 /* ================= الطالبات ================= */
 const S_STEPS = [
@@ -878,7 +888,7 @@ function tAnswers(){
     const satPos=sats.length?Math.round(100*sats.filter(v=>v>=4).length/sats.length):null;
     const posts=R.filter(r=>r.kind==="post"); const ideas=R.filter(r=>r.kind==="idea"&&r.payload.idea);
     const written=posts.flatMap(r=>[["deep","ماذا تعلّمتِ"],["spec","مهارة أو معلومة"]].filter(([k])=>r.payload[k]).map(([k,l])=>{const key=r.ts+"|"+k;
-      return `<div class="witem"><small><b>${esc(r.payload.code)}</b> · ${l}${cls[key]?"":` · <span class="autotag">تصنيف تلقائي</span>`}</small><p>${esc(r.payload[k])}</p><div class="chips">${["عميق","محدد","عام"].map(v=>`<button type="button" class="pill btnpill ${clsOf(r,k)===v?"on":""}" data-act="classify" data-key="${esc(key)}" data-v="${v}">${v}</button>`).join("")}</div></div>`;}));
+      return `<div class="witem"><small><b>${esc(r.payload.code)}</b> · ${l}${cls[key]?"":` · <span class="autotag">تصنيف تلقائي</span>`}</small><p>${esc(r.payload[k])}</p><div class="chips">${["عميق","محدد","عام"].map(v=>`<button type="button" class="pill btnpill ${clsOf(r,k)===v?"on":""}" data-act="classify" data-key="${esc(key)}" data-v="${v}">${v}</button>`).join("")}${String(r.payload[k]).trim().length>=15?quoteBtn(r,"student",k):""}</div></div>`;}));
     const imp=posts.filter(r=>r.payload.improve).map(r=>`<p>• ${esc(r.payload.improve)} <small>(${esc(r.payload.code)})</small></p>`).join("");
     return `<details class="box" ${i===evs.length-1?"open":""}><summary>${track(e.track).ic} <b>${esc(e.title)}</b> <small>· قبلي ${AR(nPre)} · بعدي ${AR(nPost)} · بطاقات المعلمات ${AR(TR.length)}</small></summary>
       <h3>👧 الطالبات</h3>
@@ -913,7 +923,7 @@ function tAnswers(){
         return `<h4>👀 ماذا لاحظوا في المنزل؟</h4><table class="tbl">${Object.entries(oc).sort((a,b)=>b[1]-a[1]).map(([o,n])=>`<tr><td>${esc(o)}</td><td><b>${AR(n)}</b></td></tr>`).join("")||'<tr><td>لا توجد ملاحظات</td></tr>'}</table>
         <h4>🤝 دعم الأسرة</h4><p class="small">${["نعم","لا","لا ينطبق"].map(k=>`${k}: <b>${AR(sc[k]||0)}</b>`).join(" · ")}</p>
         <h4>😊 رضا أولياء الأمور</h4>${ps.length?`<p class="small">راضٍ أو راضٍ جدًا: <b>${AR(Math.round(100*ps.filter(v=>v>=4).length/ps.length))}٪</b></p><table class="tbl">${[5,4,3,2,1].map(k=>`<tr><td>${FACE[k]} ${PL[k]}</td><td><b>${AR(pd[k-1])}</b></td></tr>`).join("")}</table>`:'<p class="small">لا توجد ردود رضا.</p>'}
-        ${notes?`<h4>💬 ملاحظاتهم واقتراحاتهم</h4>${hint("اختاري ما يُعرض للزوار في الصفحة الرئيسية تحت «ماذا قالوا عن المبادرة؟». يظهر دون اسم.")}<div class="wlist">${notes}</div>`:""}`; })():`<p class="small">لا توجد ردود من أولياء الأمور بعد.</p>`}
+        ${notes?`<h4>💬 ملاحظاتهم واقتراحاتهم</h4>${hint("تظهر كل الملاحظات تلقائيًا للزوار في الرئيسية تحت «ماذا قالوا عن المبادرة؟» دون اسم. أخفي أي ملاحظة غير مناسبة بالزر تحتها.")}<div class="wlist">${notes}</div>`:""}`; })():`<p class="small">لا توجد ردود من أولياء الأمور بعد.</p>`}
     </details>`;
 }
 function respBlock(){
@@ -1076,17 +1086,17 @@ document.addEventListener("click", async ev=>{
   else if(act==="help-open"){ document.body.insertAdjacentHTML("beforeend", helpModal()); }
   else if(act==="help-close" || (act==="help-bg")){ document.querySelector("[data-modal]")?.remove(); }
   else if(act==="qtab"){ quoteTab=el.dataset.v; document.querySelectorAll(".qtabs .tab").forEach(b=>b.classList.toggle("on",b.dataset.v===quoteTab)); document.querySelectorAll(".quotes").forEach(d=>d.hidden=d.dataset.q!==quoteTab); }
-  else if(act==="quote"){ const ts=el.dataset.ts, src=el.dataset.src; S.quotes=S.quotes||[]; const i=S.quotes.findIndex(q=>q.id===ts);
-    if(i>=0) S.quotes.splice(i,1); else { const r=(RESP||[]).find(x=>x.ts===ts); if(!r) return; const p=r.payload;
-      const who = src==="parent" ? "ولي أمر طالبة"+(p.cls?" من "+p.cls:"") : (p.role||"من المجتمع");
-      S.quotes.push({id:ts,src,text:String(p.note||"").slice(0,300),who}); }
-    await persist(i>=0?"أُخفي من الرئيسية":"سيظهر في الرئيسية ✦"); }
+  else if(act==="qmore"){ const box=el.closest(".quotes"); box.classList.remove("clip"); el.remove(); }
+  else if(act==="quote"){ const id=el.dataset.id; S.hiddenQ=S.hiddenQ||[]; const i=S.hiddenQ.indexOf(id);
+    if(i>=0) S.hiddenQ.splice(i,1); else S.hiddenQ.push(id);
+    if(RESP) S.quotes=buildQuotes(RESP); else S.quotes=(S.quotes||[]).filter(q=>q.id!==id);
+    await persist(i>=0?"سيظهر في «ماذا قالوا» ✦":"أُخفي من «ماذا قالوا»"); }
   else if(act==="tab"){ teamTab=el.dataset.tab; history.replaceState(null,"","#/team?tab="+teamTab); if(teamTab==="extra"||teamTab==="after"||teamTab==="answers"){ RESP=null; loadResp(); } render(); }
   else if(act==="logout"){ STORE.logout(); RESP=null; render(); }
   else if(act==="add-ev"){ const id="ev-"+Date.now(); S.events.push({id,track:"skills",title:"فعالية جديدة",date:"",iso:new Date().toISOString().slice(0,10),stage:"المتوسطة والثانوية",status:"مسودة",goal:"",summary:"",tasks:{students:"",teachers:"",parents:""},talents:[]}); S.links[id]={}; await persist("أُضيفت مسودة فعالية"); }
   else if(act==="classify"){ S.classify=S.classify||{}; S.classify[el.dataset.key]=el.dataset.v; await persist(null); }
   else if(act==="publish"){ const resp=await STORE.responses(); const A=analyze(resp); S.published={at:new Date().toISOString(), events:A, overall:overall(A)};
-    Object.values(S.published.events).forEach(x=>delete x.improve); await persist("نُشرت النتائج المجمّعة"); }
+    Object.values(S.published.events).forEach(x=>delete x.improve); S.quotes=buildQuotes(resp); await persist("نُشرت النتائج المجمّعة والآراء"); }
   else if(act==="csv-template"){ ev.preventDefault(); download("khamisna-template.csv","event_id,kind,code,score\nculture-1448,pre,٢م-٥-فا,60\nculture-1448,post,٢م-٥-فا,80\n"); }
   else if(act==="exp-xlsx"){ try{ el.disabled=true; await exportXlsx(); }catch(e){ toast(e.message,false); } finally{ el.disabled=false; } }
   else if(act==="exp-csv"){ const r=await STORE.responses(); const rows=[["event_id","kind","ts","code","class","score","sat","deep","spec","improve","role","idea","obs","support"]];
