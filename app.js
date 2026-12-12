@@ -596,6 +596,16 @@ function eventResultsBlock(id){
 }
 
 /* ================= بصمة الأثر ================= */
+function mediaBox(){
+  const L=window.MEDIA||[]; if(!L.length) return "";
+  const nC=(S.quotes||[]).filter(q=>q.src==="community").length;
+  return `<div class="box media"><h3>📰 الصدى المجتمعي والإعلامي</h3>
+    <div class="mstats"><div><b>${AR(L.length)}</b><small>${L.length===1?"مقال صحفي":"مقالات صحفية"}</small></div><div><b>${AR(nC)}</b><small>رأيًا من المجتمع والجهات الشريكة</small></div></div>
+    ${L.map(m=>{const e=evById(m.event); return `<a class="mcard" href="${esc(m.url)}" target="_blank" rel="noopener">
+      <span class="mo">${esc(m.outlet)} · ${esc(m.date)}</span><b>${esc(m.title)}</b>
+      <small>بقلم ${esc(m.writer)}${e?" · عن "+esc(track(e.track).name):""}</small><span class="mgo">اقرأ المقال ↗</span></a>`;}).join("")}
+  </div>`;
+}
 function vImpact(){
   const P = S.published && S.published.overall || {};
   const M = S.impact || {};
@@ -624,6 +634,7 @@ function vImpact(){
     ${banner("بصمة الأثر","نتائج المبادرة مجمّعة دون بيانات فردية.")}
     <div class="baseline">${(S.impact.belong&&S.impact.belong.baseline)?`✅ القياس القبلي للفصل متاح`:`⏳ بانتظار بيانات القياس القبلي`}</div>
     ${satPanel(S.published?{satS:mergeSat("satS"),satT:mergeSat("satT"),satP:mergeSat("satP"),satC:mergeSat("satC")}:null)}
+    ${mediaBox()}
     ${domains.map(d=>`<h3 class="domh">${domIc[d]||"•"} ${d}</h3><div class="inds">${INDICATORS.filter(i=>i.dom===d).map(i=>{
       const man=M[i.id]||{}; const a=auto[i.id];
       let val=null, n=null, period=man.period||"الفصل الأول ١٤٤٨هـ";
