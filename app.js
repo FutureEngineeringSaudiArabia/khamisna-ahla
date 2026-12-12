@@ -179,10 +179,11 @@ function homeKpis(done){
 }
 let quoteTab="community";
 function homeQuotes(){
-  const Q=(S.quotes||[]); const tabs=[["community","🌍 المجتمع الخارجي"],["parent","👨‍👩‍👧 أولياء الأمور"],["student","🎒 صوت الطالبة"]];
+  const Q=(S.quotes||[]); const tabs=[["community","🌍 المجتمع الخارجي"],["parent","👨‍👩‍👧 أولياء الأمور"],["student","🎒 صوت الطالبة"],["media","📰 الصدى الإعلامي"]];
   return `<div class="qwrap">${secT("💬 ماذا قالوا عن المبادرة؟")}
     <div class="tabs qtabs">${tabs.map(([k,l])=>`<button class="tab ${k===quoteTab?"on":""}" data-act="qtab" data-v="${k}">${l}</button>`).join("")}</div>
-    ${tabs.map(([k])=>{const L=Q.filter(q=>q.src===k); return `<div class="quotes ${L.length>9?"clip":""}" data-q="${k}" ${k===quoteTab?"":"hidden"}>${L.length?L.map(q=>`<blockquote class="quote"><p>«${esc(q.text)}»</p><cite>— ${esc(q.who)}</cite></blockquote>`).join(""):`<p class="small qempty">${k==="parent"?"ستظهر هنا آراء أولياء الأمور قريبًا.":k==="student"?"ستظهر هنا عبارات الطالبات قريبًا.":"ستظهر هنا آراء المجتمع قريبًا. شاركونا رأيكم من «معرض الخميسات»."}</p>`}${L.length>9?`<button class="btn ghost qmore" data-act="qmore">عرض الكل (${AR(L.length)})</button>`:""}</div>`;}).join("")}</div>`;
+    ${tabs.map(([k])=>{ if(k==="media") return `<div class="quotes" data-q="media" ${k===quoteTab?"":"hidden"}>${(window.MEDIA||[]).map(m=>{const e=evById(m.event); return `<div class="mcard"><span class="mo">${esc(m.outlet)} · ${esc(m.date)}</span><b>${esc(m.title)}</b><small>بقلم ${esc(m.writer)}${e?" · عن "+esc(track(e.track).name):""}</small><div class="chips" style="margin-top:8px"><a class="btn sm" href="${esc(m.url)}" target="_blank" rel="noopener">اقرأ المقال ↗</a>${m.img?`<a class="btn ghost sm" href="${esc(m.img)}" target="_blank" rel="noopener">📰 صورة المقال</a>`:""}</div></div>`;}).join("")||'<p class="small qempty">ستظهر هنا التغطيات الإعلامية للمبادرة.</p>'}</div>`;
+      const L=Q.filter(q=>q.src===k); return `<div class="quotes ${L.length>9?"clip":""}" data-q="${k}" ${k===quoteTab?"":"hidden"}>${L.length?L.map(q=>`<blockquote class="quote"><p>«${esc(q.text)}»</p><cite>— ${esc(q.who)}</cite></blockquote>`).join(""):`<p class="small qempty">${k==="parent"?"ستظهر هنا آراء أولياء الأمور قريبًا.":k==="student"?"ستظهر هنا عبارات الطالبات قريبًا.":"ستظهر هنا آراء المجتمع قريبًا. شاركونا رأيكم من «معرض الخميسات»."}</p>`}${L.length>9?`<button class="btn ghost qmore" data-act="qmore">عرض الكل (${AR(L.length)})</button>`:""}</div>`;}).join("")}</div>`;
 }
 function commWho(ts,p){ const o=(S.whoLabel||{})[ts]; if(o) return o; if(p.pub && String(p.who||"").trim()) return String(p.who).trim().slice(0,80); return (p.role&&p.role!=="غير ذلك")?p.role:"من المجتمع"; }
 function buildQuotes(resp){
@@ -673,7 +674,7 @@ function galCard(e, full){
     ${stats.length?`<div class="gstats">${stats.map(([v,l])=>`<div><b>${typeof v==="number"||/^\d+$/.test(v)?AR(v):AR(v)}</b><small>${l}</small></div>`).join("")}</div>`:""}
     <div class="acts">
       ${L.padlet?linkBtn(L.padlet,"📸 صور وشواهد الفعالية","btn hot"):`<span class="pending">📸 الشواهد قيد الإضافة</span>`}
-      ${(S.reports||{})[e.id]?((S.reports[e.id].url)?`<a class="btn ghost" href="${esc(S.reports[e.id].url)}" target="_blank" rel="noopener">📄 تقرير الفعالية</a>`+(window.MEDIA||[]).filter(m=>m.event===e.id).map(m=>`<a class="btn ghost" href="${esc(m.img||m.url)}" target="_blank" rel="noopener">📰 المقال في ${esc(m.outlet)}</a>`).join(""):`<button class="btn ghost" data-act="open-report" data-id="${e.id}">📄 تقرير الفعالية</button>`):`<span class="pending">📄 التقرير قيد الإعداد</span>`}
+      ${(S.reports||{})[e.id]?((S.reports[e.id].url)?`<a class="btn ghost" href="${esc(S.reports[e.id].url)}" target="_blank" rel="noopener">📄 تقرير الفعالية</a>`+(window.MEDIA||[]).filter(m=>m.event===e.id).map(m=>`<a class="btn ghost" href="${esc(m.img||m.url)}" target="_blank" rel="noopener">📰 رأي الإعلام في المبادرة</a>`).join(""):`<button class="btn ghost" data-act="open-report" data-id="${e.id}">📄 تقرير الفعالية</button>`):`<span class="pending">📄 التقرير قيد الإعداد</span>`}
     </div>
     ${full?"":`<a class="gopin" href="#/opinion" data-act="pick-ev-go" data-id="${e.id}">💬 شاركونا رأيكم في هذا الخميس ←</a>`}
   </article>`;
