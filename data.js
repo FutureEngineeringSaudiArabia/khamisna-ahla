@@ -188,5 +188,5 @@ window.BADGES = [
 window.MEDIA = [
   {title:"(هوية قادرة على الحوار مع الآخر دون الذوبان في ثقافته) طالبات متوسطة وثانوية التحلية أنموذجًا",
    outlet:"صحيفة عنوان الإخبارية", writer:"الإعلامية هلا الجهني", date:"١٢ ديسمبر ٢٠٢٦م", event:"culture-1448",
-   url:"https://eunwann.com/112558.html"}
+   url:"https://eunwann.com/112558.html", img:"reports/media-eunwann-culture.jpg"}
 ];
