@@ -317,6 +317,7 @@ function vSEvent(){
     ${back("#/s","كل الخميسات")}
     <article class="evcard">
       <div class="evhead"><span class="evic">${t.ic}</span><div><h2>${esc(e.title)}</h2><div class="meta">${statusChip(e.status)} ${esc(e.date)} · ${esc(e.stage)}</div></div></div>
+      ${e.poster?`<a href="${esc(e.poster)}" target="_blank" rel="noopener"><img class="poster" src="${esc(e.poster)}" alt="ملصق الفعالية" loading="lazy"></a>`:""}
       <h4>🎯 الهدف</h4><p>${esc(e.goal)}</p>
       <h4>🙋‍♀️ دوركِ</h4><p>${esc(e.tasks.students)}</p>
       ${L.padlet?`<div class="acts">${linkBtn(L.padlet,"إعلان الفعالية وصورها على Padlet")}</div>`:""}
@@ -669,6 +670,7 @@ function galCard(e, full){
   const stats=[[r.participants,"مشاركة"],[r.leaders,"دور قيادي"],[r.talents,"موهبة"],[satAll!=null?satAll+"٪":null,"رضا"]].filter(x=>x[0]);
   return `<article class="gcard" style="--c:${t.c}">
     <div class="ghead"><span class="evic">${t.ic}</span><div><h2>${esc(e.title)}</h2><div class="meta">📅 ${esc(e.date)} · 🎓 ${esc(e.stage)}</div></div></div>
+    ${e.poster?`<a href="${esc(e.poster)}" target="_blank" rel="noopener"><img class="poster" src="${esc(e.poster)}" alt="ملصق الفعالية" loading="lazy"></a>`:""}
     <p class="ggoal"><b>🎯 الهدف:</b> ${esc(e.goal)}</p>
     ${e.summary?`<div class="gsum"><b>📝 ماذا حدث؟</b><p>${esc(e.summary)}</p></div>`:`<p class="pending">⏳ ملخص الفعالية قيد الإعداد</p>`}
     ${stats.length?`<div class="gstats">${stats.map(([v,l])=>`<div><b>${typeof v==="number"||/^\d+$/.test(v)?AR(v):AR(v)}</b><small>${l}</small></div>`).join("")}</div>`:""}
