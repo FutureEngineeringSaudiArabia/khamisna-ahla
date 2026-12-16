@@ -66,6 +66,7 @@
     async submit(kind, eventId, payload){
       // آراء المجتمع تُحفظ ضمن نوع مسموح في قاعدة البيانات مع وسم مميّز
       if(kind==="community"){ kind="idea"; payload=Object.assign({src:"community"}, payload); }
+      if(kind==="practice"){ kind="idea"; payload=Object.assign({src:"practice"}, payload); }
       const row = {kind, event_id:eventId, payload, ts:new Date().toISOString()};
       if(shared){ await sb("responses",{method:"POST",body:row}); return "server"; }
       let a=[]; try{a=JSON.parse(KV.get(LS_RESP))||[]}catch(e){}
@@ -99,7 +100,7 @@
       let a;
       if(shared){ a = await sb("rpc/admin_responses",{method:"POST",body:{p_pin:adminPin}}) || []; }
       else { try{ a = JSON.parse(KV.get(LS_RESP))||[]; }catch(e){ a = []; } }
-      return a.map(r => (r.kind==="idea" && r.payload && r.payload.src==="community") ? Object.assign({}, r, {kind:"community"}) : r);
+      return a.map(r => (r.kind==="idea" && r.payload && (r.payload.src==="community"||r.payload.src==="practice")) ? Object.assign({}, r, {kind:r.payload.src}) : r);
     },
     async publicNotes(){ if(!shared) return null; try{ return await sb("rpc/public_notes",{method:"POST",body:{}}); }catch(e){ return null; } },
     async checkAccess(g, code, localHash){

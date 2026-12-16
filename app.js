@@ -326,12 +326,70 @@ function vSEvent(){
     ${step(1,"الاختبار القبلي <small>· ٥ أسئلة قبل الفعالية</small>", pre, Q?testForm("pre",e):`<p class="pending">⏳ الأسئلة لم تُضف بعد</p>`, "✅ أرسلتِ الاختبار القبلي. أحسنتِ!")}
     ${step(2,"سجّلي دورك", role, `<form data-form="role"><input type="hidden" name="savedcode" value="${esc(savedCode())}"><div class="chips">${roles.map(r=>`<label class="pill"><input type="radio" name="role" value="${r}" required><span>${r}</span></label>`).join("")}</div><button class="btn">سجّلي دورك</button></form>`, `✅ سجّلتِ دورك: <b>${esc(role||"")}</b>`)}
     ${step(3,"الاختبار البعدي وماذا تعلّمتِ وقياس الرضا", post, (e.status!=="منفّذة" && !(e.iso && e.iso < new Date(Date.now()+3*3600e3).toISOString().slice(0,10)))?`<p class="pending">🔒 يُفتح بعد تنفيذ الفعالية</p>`:(Q?testForm("post",e):""), `✅ أرسلتِ البعدي ورأيك. نتيجتك: <b>${esc(post||"")}</b>`)}
+    ${(window.NAFS_PRACTICE&&NAFS_PRACTICE.event===e.id)?`<div class="stepbox nafsbox"><span class="sn">📝</span><div class="sb"><h3>اختبار محاكٍ لنافس <small>· تدريب</small></h3><p class="small">٣٠ سؤالًا: لغتي والرياضيات والعلوم، ١٠ دقائق لكل قسم. بعد كل سؤال يظهر لكِ الحل واستراتيجيته. <b>لا يُحسب في درجاتكِ.</b></p><a class="btn hot" href="#/s/nafs">ابدئي التدريب ${icon("arrow")}</a></div></div>`:""}
     <div class="stepbox opt"><span class="sn">💡</span><div class="sb"><h3>قدّمي فكرة لخميس قادم <small>(اختياري)</small></h3>
       <form data-form="idea"><input type="hidden" name="savedcode" value="${esc(savedCode())}"><textarea name="idea" rows="2" maxlength="300" required placeholder="مثال: خميس ألعاب ذهنية بين الفصول"></textarea><button class="btn ghost">أرسلي الفكرة</button></form>
       <p class="small">قد تُختار فكرتك «فكرة الشهر» وتنفّذينها مع فريقك.</p></div></div>
     <div class="acts"><a class="btn ghost" href="#/board">🏅 شاراتي ونقاط فصلي</a><a class="btn ghost" href="#/s">كل الخميسات</a></div>
     ${saveBadge()}
   </section>`;
+}
+
+/* ================= اختبار محاكٍ لنافس (تدريب) ================= */
+const NX_KEY="kh2_nafs_prog";
+function nxGet(){ try{ return JSON.parse(KV.get(NX_KEY))||{a:{},sec:0}; }catch(e){ return {a:{},sec:0}; } }
+function nxSet(x){ KV.set(NX_KEY, JSON.stringify(x)); }
+function nxScore(x){ const P=NAFS_PRACTICE; return P.sections.map((sec,si)=>sec.qs.reduce((n,q,qi)=>n+(+x.a[si+"-"+qi]===q.a?1:0),0)); }
+function nxAnswered(x,si){ return NAFS_PRACTICE.sections[si].qs.filter((_,qi)=>x.a[si+"-"+qi]!=null).length; }
+let nxTimer=null;
+function nxQ(si,qi,q,x){
+  const k=si+"-"+qi, ch=x.a[k], done=ch!=null, L="أبجد";
+  return `<div class="q nq ${done?(+ch===q.a?"right":"wrong"):""}" data-nq="${k}">
+    <div class="qn">سؤال ${AR(qi+1)} من ${AR(NAFS_PRACTICE.sections[si].qs.length)}</div>
+    <div class="qt">${q.h?q.q:esc(q.q)}</div>
+    ${q.img?`<img class="nqimg" src="${q.img}" alt="شكل السؤال" loading="lazy">`:""}
+    <div class="nopts">${q.o.map((o,j)=>`<button type="button" class="nopt ${done&&j===q.a?"ok":""} ${done&&+ch===j&&j!==q.a?"bad":""}" data-act="nx-ans" data-k="${k}" data-j="${j}" ${done?"disabled":""}><b>${L[j]}</b><span>${q.h?o:esc(o)}</span></button>`).join("")}</div>
+    <div class="nsol" ${done?"":"hidden"}><b>${done&&+ch===q.a?"✅ إجابة صحيحة!":"❌ الإجابة الصحيحة: "+L[q.a]}</b><p>💡 <b>الاستراتيجية:</b> ${esc(q.s)}</p></div>
+  </div>`;
+}
+function vNafs(){
+  if(!window.NAFS_PRACTICE) return vHome();
+  if(!savedCode()){ location.hash="#/s"; return ""; }
+  const P=NAFS_PRACTICE, x=nxGet(); setEvent(P.event,true);
+  const total=P.sections.reduce((a,s)=>a+s.qs.length,0), nAns=Object.keys(x.a).length;
+  if(x.view==="result"){
+    const sc=nxScore(x), sum=sc.reduce((a,b)=>a+b,0);
+    return `<section class="wrap page">${back("#/s/ev","خميس مهرجان نافس")}
+      <div class="box nres"><h2>🏅 نتيجتكِ في الاختبار المحاكي</h2>
+      <div class="nbig">${AR(sum)} <small>من ${AR(total)}</small></div>
+      <div class="ntiles">${P.sections.map((s,i)=>`<div><span>${s.ic}</span><b>${AR(sc[i])} من ${AR(s.qs.length)}</b><small>${s.name}</small></div>`).join("")}</div>
+      <p>${sum>=24?"🌟 أداء متميز! استمري على هذا المستوى.":sum>=15?"👏 أداء جيد، راجعي الأسئلة التي أخطأتِ فيها واقرئي استراتيجيتها.":"💪 بداية جيدة! التدريب يصنع الفرق، راجعي الحلول وأعيدي المحاولة."}</p>
+      <p class="small">${x.sent?"✅ وصلت نتيجتكِ لفريق المبادرة (دون اسم).":""}</p>
+      <div class="acts"><a class="btn" href="#/s/nafs" data-act="nx-review">راجعي الحلول</a><button class="btn ghost" data-act="nx-reset">أعيدي التدريب</button><a class="btn ghost" href="#/s/ev">العودة للخميس</a></div>
+      <p class="small">لتتدرّبي أكثر: تطبيق «مستقبلهم» ← مقاييس مستقبلهم ← مقياس تحصيلي ثالث متوسط.</p></div></section>`;
+  }
+  const si=Math.min(x.sec||0,P.sections.length-1), sec=P.sections[si];
+  return `<section class="wrap page">${back("#/s/ev","خميس مهرجان نافس")}
+    <div class="box nhead"><h2>📝 اختبار محاكٍ لنافس</h2><p class="small">المصدر: ${esc(P.source)}</p>
+      <p class="small">اقرئي السؤال واختاري إجابة واحدة. بعد اختياركِ يظهر الحل واستراتيجيته. <b>تدريب فقط، لا يُحسب في درجاتكِ.</b></p>
+      <div class="ntabs">${P.sections.map((s,i)=>`<button class="ntab ${i===si?"on":""}" data-act="nx-sec" data-i="${i}">${s.ic} ${s.name}<small>${AR(nxAnswered(x,i))}/${AR(s.qs.length)}</small></button>`).join("")}</div>
+      <div class="ntimer" data-min="${sec.min}">⏱️ <span data-nt>${AR(sec.min)}:٠٠</span> <small>الوقت المقترح للقسم</small></div>
+    </div>
+    ${sec.passage?`<article class="box npass"><h3>${esc(sec.passageTitle)}</h3>${sec.passage.map(t=>`<p>${esc(t)}</p>`).join("")}<p class="small">💡 تذكّري: اقرئي السؤال أولًا، ثم ارجعي إلى النص.</p></article>`:""}
+    <div class="test">${sec.qs.map((q,qi)=>nxQ(si,qi,q,x)).join("")}</div>
+    <div class="acts">${si<P.sections.length-1?`<button class="btn hot big" data-act="nx-sec" data-i="${si+1}">القسم التالي: ${P.sections[si+1].ic} ${P.sections[si+1].name} ${icon("arrow")}</button>`:""}
+      <button class="btn ${si===P.sections.length-1?"hot big":"ghost"}" data-act="nx-finish">انتهيت، اعرضي نتيجتي (${AR(nAns)} من ${AR(total)})</button></div>
+  </section>`;
+}
+function nxStartTimer(){
+  clearInterval(nxTimer); const box=document.querySelector(".ntimer"); if(!box) return;
+  const x=nxGet(), key="t"+(x.sec||0); if(!x[key]){ x[key]=Date.now(); nxSet(x); }
+  const end=x[key]+(+box.dataset.min)*6e4;
+  const tick=()=>{ const d=Math.max(0,end-Date.now()), m=Math.floor(d/6e4), s=Math.floor(d%6e4/1e3);
+    const el=box.querySelector("[data-nt]"); if(!el){ clearInterval(nxTimer); return; }
+    el.textContent=AR(m)+":"+AR(String(s).padStart(2,"0"));
+    if(d===0){ box.classList.add("over"); el.textContent="انتهى الوقت المقترح"; clearInterval(nxTimer); } };
+  tick(); nxTimer=setInterval(tick,1000);
 }
 
 /* ================= المعلمات ================= */
@@ -897,7 +955,7 @@ function codeKey(c){ const m=String(c).split("-"); return [m[0]||"", +EN(m[1]||0
 function tAnswers(){
   if(!RESP) return `<p class="small">جارٍ التحميل…</p>`;
   const cls=S.classify||{}; const FACE=["","😞","🙁","😐","🙂","😍"]; const FL=["","غير راضية جدًا","غير راضية","محايدة","راضية","راضية جدًا"];
-  const evs=S.events.filter(e=>RESP.some(r=>r.event_id===e.id && ["pre","post","role","idea","teacher"].includes(r.kind)));
+  const evs=S.events.filter(e=>RESP.some(r=>r.event_id===e.id && ["pre","post","role","idea","teacher","practice"].includes(r.kind)));
   const PR=RESP.filter(r=>r.kind==="parent"&&r.payload);
   return hint("اضغطي على الخميس لتظهر إجاباته: الطالبات (القبلي والبعدي، والرضا، والإجابات الكتابية) ثم بطاقات ملاحظة المعلمات. ورأي أولياء الأمور في المبادرة كلها في آخر الصفحة.") + (evs.length?"":`<div class="empty">لا توجد إجابات للطالبات بعد.</div>`) + evs.map((e,i)=>{
     const R=RESP.filter(r=>r.event_id===e.id && r.payload && r.payload.code);
@@ -932,6 +990,7 @@ function tAnswers(){
       ${written.length?`<div class="wlist">${written.join("")}</div>`:`<p class="small">لا توجد إجابات كتابية بعد.</p>`}
       ${imp?`<h4>🛠️ اقتراحات التحسين</h4>${imp}`:""}
       ${ideas.length?`<h4>💡 أفكار الطالبات</h4>${ideas.map(r=>`<p>• ${esc(r.payload.idea)} <small>(${esc(r.payload.code)})</small></p>`).join("")}`:""}
+      ${nxAdmin(R.filter(r=>r.kind==="practice"), e.id)}
       <h3 style="margin-top:18px">👩‍🏫 بطاقات ملاحظة المعلمات</h3>
       ${TR.length?(()=>{ const IND=(QUESTIONS[e.id]||{}).teacherInd||["المشاركة","التعاون","التواصل","الاحترام"]; const VL={"واضح":"✅ واضح","جزئي":"🟡 جزئي","لم":"⬜ لم يظهر"};
         const ts=TR.map(r=>+r.payload.sat).filter(Boolean), td=[1,2,3,4,5].map(k=>ts.filter(v=>v===k).length);
@@ -954,6 +1013,19 @@ function tAnswers(){
         <h4>😊 رضا أولياء الأمور</h4>${ps.length?`<p class="small">راضٍ أو راضٍ جدًا: <b>${AR(Math.round(100*ps.filter(v=>v>=4).length/ps.length))}٪</b></p><table class="tbl">${[5,4,3,2,1].map(k=>`<tr><td>${FACE[k]} ${PL[k]}</td><td><b>${AR(pd[k-1])}</b></td></tr>`).join("")}</table>`:'<p class="small">لا توجد ردود رضا.</p>'}
         ${notes?`<h4>💬 ملاحظاتهم واقتراحاتهم</h4>${hint("تظهر كل الملاحظات تلقائيًا للزوار في الرئيسية تحت «ماذا قالوا عن المبادرة؟» دون اسم. أخفي أي ملاحظة غير مناسبة بالزر تحتها.")}<div class="wlist">${notes}</div>`:""}`; })():`<p class="small">لا توجد ردود من أولياء الأمور بعد.</p>`}
     </details>`;
+}
+function nxAdmin(PX, eid){
+  if(!window.NAFS_PRACTICE || NAFS_PRACTICE.event!==eid) return "";
+  if(!PX.length) return `<h4>📝 الاختبار المحاكي لنافس (تدريب)</h4><p class="small">لم تُرسل نتائج تدريب بعد.</p>`;
+  const P=NAFS_PRACTICE, K=["read","math","sci"], L="أبجد";
+  const avg=k=>AR((Math.round(10*PX.reduce((a,r)=>a+(+r.payload[k]||0),0)/PX.length)/10).toString());
+  const rows=P.sections.flatMap((sec,si)=>sec.qs.map((q,qi)=>{ const k=si+"-"+qi; const ans=PX.filter(r=>r.payload.ans&&r.payload.ans[k]!=null); const ok=ans.filter(r=>+r.payload.ans[k]===q.a).length;
+    return {si,qi,n:ans.length,p:ans.length?Math.round(100*ok/ans.length):null}; }));
+  const hard=rows.filter(r=>r.p!=null).sort((a,b)=>a.p-b.p).slice(0,5);
+  return `<h4>📝 الاختبار المحاكي لنافس (تدريب)</h4>${hint("تدريب فقط: لا يدخل في القبلي والبعدي ولا في مؤشرات المبادرة.")}
+    <p class="small">عدد المتدرّبات: <b>${AR(PX.length)}</b> · متوسط ${P.sections.map((x,i)=>`${x.ic} ${x.name}: <b>${avg(K[i])}</b> من ${AR(x.qs.length)}`).join(" · ")}</p>
+    ${hard.length?`<p class="small"><b>أصعب الأسئلة:</b> ${hard.map(r=>`${P.sections[r.si].ic} س${AR(r.si*10+r.qi+1)} (${AR(r.p)}٪ صحيحة)`).join(" · ")}</p>`:""}
+    <details><summary class="small">نسبة الإجابة الصحيحة لكل سؤال</summary><table class="tbl"><tr><th>السؤال</th><th>أجبن</th><th>صحيحة</th></tr>${rows.map(r=>`<tr><td>${P.sections[r.si].ic} ${AR(r.si*10+r.qi+1)}</td><td>${AR(r.n)}</td><td>${r.p==null?"—":AR(r.p)+"٪"}</td></tr>`).join("")}</table></details>`;
 }
 function respBlock(){
   if(!RESP) return `<p class="small">جارٍ التحميل…</p>`;
@@ -1062,7 +1134,7 @@ function vGate(g){
 }
 /* ================= الموجّه ================= */
 const ROUTES = {
-  "":vHome, "about":vAbout, "s":vStudents, "s/ev":vSEvent, "s/week":vSEvent, "s/join":vSEvent, "s/pre":vSEvent, "s/post":vSEvent, "s/after":vSEvent,
+  "":vHome, "about":vAbout, "s":vStudents, "s/ev":vSEvent, "s/week":vSEvent, "s/join":vSEvent, "s/pre":vSEvent, "s/post":vSEvent, "s/after":vSEvent, "s/nafs":vNafs,
   "t":vTeachers, "t/guide":vTGuide, "t/card":vTCard, "t/results":vTResults,
   "p":vParents, "p/about":vPAbout, "p/support":vPSupport, "p/form":vPForm,
   "board":vBoard, "impact":vImpact, "evidence":vEvidence, "opinion":vOpinion, "team":vTeam
@@ -1079,7 +1151,7 @@ async function render(){
   requestAnimationFrame(()=>app.classList.add("in"));
   document.querySelectorAll(".menu a").forEach(a=>a.classList.toggle("on", (a.dataset.r||"")===p.split("/")[0]));
   window.scrollTo({top:0, behavior:"instant"});
-  startCountdown(); if(document.querySelector(".qwrap")) liveNotes();
+  startCountdown(); nxStartTimer(); if(document.querySelector(".qwrap")) liveNotes();
   document.title = "خميسنا أحلى" + (p? " · " + (document.querySelector(".ptitle")||{textContent:""}).textContent : "");
 }
 async function loadResp(){ try{ RESP = await STORE.responses(); }catch(e){ RESP=[]; toast(e.message,false);} if(path()==="team") render(); }
@@ -1100,6 +1172,18 @@ document.addEventListener("click", async ev=>{
   const act = el.dataset.act;
   if(act==="pick-ev"){ setEvent(el.dataset.id); render(); }
   else if(act==="pick-ev-go"){ setEvent(el.dataset.id); }
+  else if(act==="nx-ans"){ const x=nxGet(), k=el.dataset.k; if(x.a[k]!=null) return; x.a[k]=+el.dataset.j; nxSet(x);
+    const [si,qi]=k.split("-").map(Number), q=NAFS_PRACTICE.sections[si].qs[qi], box=document.querySelector(`[data-nq="${k}"]`);
+    if(box){ box.outerHTML=nxQ(si,qi,q,x); }
+    const tab=document.querySelectorAll(".ntab small")[si]; if(tab) tab.textContent=AR(nxAnswered(x,si))+"/"+AR(q?NAFS_PRACTICE.sections[si].qs.length:0); }
+  else if(act==="nx-sec"){ const x=nxGet(); x.sec=+el.dataset.i; x.view=""; nxSet(x); render(); }
+  else if(act==="nx-review"){ ev.preventDefault(); const x=nxGet(); x.view=""; x.sec=0; nxSet(x); render(); }
+  else if(act==="nx-reset"){ const x=nxGet(); nxSet({a:{},sec:0,sent:x.sent}); render(); }
+  else if(act==="nx-finish"){ const x=nxGet(), n=Object.keys(x.a).length; if(n===0){ toast("أجيبي عن سؤال واحد على الأقل",false); return; }
+    x.view="result";
+    if(!x.sent){ try{ const sc=nxScore(x), code=savedCode(); const ans={}; Object.entries(x.a).forEach(([k,v])=>ans[k]=v);
+        await STORE.submit("practice",NAFS_PRACTICE.event,{code, cls:code.includes("-")?code.split("-")[0]:code.slice(0,2), read:sc[0], math:sc[1], sci:sc[2], n, ans}); x.sent=1; }catch(e){ console.warn(e); } }
+    nxSet(x); render(); confetti(); }
   else if(act==="code-change"){ KV.del("kh2_code"); if(path()!=="s") location.hash="#/s"; else render(); }
   else if(act==="open-report"){ let w=null; try{ w=window.open("","_blank"); if(w){ try{ w.document.write('<html dir="rtl"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>جارٍ فتح التقرير…</title></head><body style="font-family:system-ui;display:grid;place-items:center;height:90vh;color:#33227f;font-size:20px">📄 جارٍ فتح التقرير…</body></html>'); }catch(e){} }
       el.disabled=true; toast("جارٍ فتح التقرير…"); const d=await STORE.getReport(el.dataset.id); if(!d) throw new Error("لم يُرفع التقرير بعد");

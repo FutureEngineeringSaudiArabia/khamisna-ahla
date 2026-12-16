@@ -294,6 +294,28 @@ footer{text-align:center;color:var(--mut);font-size:13.5px;padding:26px 16px 10p
 .media .mstats{display:flex;gap:12px;margin:6px 0 12px}.media .mstats div{flex:1;background:var(--lav2);border-radius:16px;padding:10px;text-align:center}.media .mstats b{display:block;font-size:26px;color:var(--v)}.media .mstats small{color:var(--mut)}
 .mcard{display:block;text-decoration:none;color:inherit;border:2px solid var(--lav2);border-right:6px solid var(--teal);border-radius:18px;padding:14px 16px;background:var(--bg)}.mcard:hover{border-color:var(--teal)}.mcard .mo{font-size:13px;color:var(--teal);font-weight:700;display:block}.mcard b{display:block;font-size:17px;line-height:1.7;margin:4px 0}.mcard small{color:var(--mut);display:block}.mcard .mgo{display:inline-block;margin-top:8px;font-weight:700;color:var(--v)}
 .poster{display:block;width:100%;max-width:420px;margin:12px auto;border-radius:18px;box-shadow:var(--sh)}
+
+/* اختبار محاكٍ لنافس */
+.stepbox.nafsbox{border-color:#1f7a4d;background:linear-gradient(135deg,#eefaf3,#fff)}
+.nhead h2{margin:0 0 4px}.ntabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.ntab{flex:1;min-width:96px;border:2px solid var(--lav2);background:var(--lav3);border-radius:16px;padding:8px 10px;font:inherit;font-weight:700;color:var(--v);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.ntab small{font-weight:600;color:var(--mut);font-size:12px}.ntab.on{background:var(--v);border-color:var(--v);color:#fff}.ntab.on small{color:#e8e7fd}
+.ntimer{display:inline-flex;align-items:center;gap:8px;background:#fff4e8;color:#a4521a;border-radius:999px;padding:6px 14px;font-weight:800;font-size:18px}
+.ntimer small{font-weight:600;font-size:12px}.ntimer.over{background:#fde8ef;color:#b0285e}
+.npass h3{color:var(--v);margin-top:0}.npass p{line-height:2;text-align:justify}
+.nopts{display:grid;gap:8px}
+.nopt{display:flex;align-items:center;gap:10px;text-align:right;border:2px solid var(--lav2);background:var(--lav3);border-radius:16px;padding:10px 14px;font:inherit;color:var(--ink);cursor:pointer;transition:all .15s}
+.nopt b{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--v)}
+.nopt:not([disabled]):hover{border-color:var(--teal)}.nopt[disabled]{cursor:default;opacity:.75}
+.nopt.ok{background:#e3f7ec;border-color:#1f9d55;opacity:1;font-weight:700}.nopt.ok b{background:#1f9d55;color:#fff}
+.nopt.bad{background:#fde8ef;border-color:#d9568f;opacity:1;text-decoration:line-through}.nopt.bad b{background:#d9568f;color:#fff}
+.nsol{margin-top:10px;background:#fffbe9;border-radius:14px;padding:10px 14px;border-right:4px solid var(--o)}.nsol p{margin:6px 0 0}
+.q.nq.right{border-color:#9be0b8}.q.nq.wrong{border-color:#f2b6cc}
+.nqimg{display:block;max-width:100%;max-height:220px;margin:6px auto 12px;border-radius:10px;background:#fff}
+.punnett{border-collapse:collapse;margin:10px auto;direction:ltr;font-weight:700}.punnett td,.punnett th{border:2px solid var(--lav);padding:8px 16px;text-align:center}.punnett th{background:var(--lav2)}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 6px}.frac>span:first-child{border-bottom:2px solid currentColor;padding:0 4px}
+.nres{text-align:center}.nbig{font-size:52px;font-weight:900;color:var(--v)}.nbig small{font-size:20px;color:var(--mut)}
+.ntiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}.ntiles div{background:var(--lav3);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:2px}.ntiles span{font-size:24px}
 </style>
 </head>
 <body>
@@ -317,8 +339,8 @@ footer{text-align:center;color:var(--mut);font-size:13.5px;padding:26px 16px 10p
 <main id="app"></main>
 <footer>مبادرة «خميسنا أحلى» · متوسطة وثانوية التحلية بينبع · ١٤٤٨هـ<span id="mode"></span></footer>
 <button class="fab" data-act="help-open"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3Z"/></svg> دليل الاستخدام</button>
-<script src="data.js?v=20261215a"></script>
-<script src="store.js?v=20261215a"></script>
-<script src="app.js?v=20261215a"></script>
+<script src="data.js?v=20261216n"></script>
+<script src="store.js?v=20261216n"></script>
+<script src="app.js?v=20261216n"></script>
 </body>
 </html>
